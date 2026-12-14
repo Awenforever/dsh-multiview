@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.1.102 — 2026-12-14
+
+### 适配 DSH 0.3.0-rc.1
+
+宿主 0.3.0 把「预发布版本只能被同一元组上的预发布比较器匹配」这条 semver 规则暴露得比以往更彻底：把上界从 `<0.3.0-0` 放宽到 `<0.4.0-0` **并不能**让 `0.3.0-rc.1` 通过——那条比较器的元组是 `0.4.0`。必须显式点名 0.3 线：
+
+```text
+>=0.2.1-rc.5 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0
+```
+
+实测（node-semver 7.8.6，`satisfies()` 默认选项）：
+
+| 候选范围 | `0.3.0-rc.1` | `0.3.0` | `0.3.0-alpha.1` | `0.4.0` |
+|---|---|---|---|---|
+| 旧范围（止于 `<0.3.0-0`） | ❌ | ❌ | ❌ | ❌ |
+| `>=0.2.1-rc.5 <0.4.0-0` | ❌ 仍拒 | ✅ | ❌ | ❌ |
+| `… \|\| >=0.2.3-rc.1 <0.4.0-0` | ❌ 仍拒 | ✅ | ❌ | ❌ |
+| **本版采用** | ✅ | ✅ | ❌ | ❌ |
+
+`scripts/check.mjs` 的语义断言随之更新：现在必须接受 `0.3.0-rc.1`/`0.3.0`，必须拒绝 `0.3.0-alpha.1`/`0.4.0`，并要求清单里逐条枚举每一条预发布线（`<0.2.2-0`/`<0.2.3-0`/`<0.3.0-0`/`<0.4.0-0`）。
+
+### 验证：0.3.0-rc.1 隔离实例（真实宿主，非桩）
+
+在 `valentines`（`100.72.133.88`）上用 npm 版 `@deepseek-ai/dsh@0.3.0-rc.1` + 独立 `DSH_HOME`（`C:\Users\king_\dsh030\home`）+ 自定义 profile `mv030` 起隔离 web 实例，工作树以 overlay 挂载，全程未写任何正式 profile。
+
+| 检查 | 结果 |
+|---|---|
+| 客户端 apply | `window.__mvDebug.version = 0.1.101`（升级前基线） |
+| `main` 槽位 | `mainKeys = [plugins, multiview, conversation, schedules]` |
+| 面板挂载 | `activePanel = multiview`；`[data-multiview]`/`.mv-strip`/`.mv-body` 齐全 |
+| 2 / 3 / 4 格 | `.mv-pane` = 2/3/4，`.mv-slot` = 2/4/6，分隔线 = 1/2/3 |
+| 最大化 / 还原 | 4 格 → 1 格（slot 0、无分隔线）→ 4 格 |
+| 持久化 | `localStorage['dsh.multiview.v1']` = 485 B，`version: 3`，嵌套 split 结构 |
+| 侧栏入口 | `sidebar.panellist` 的「分屏」项已注册并可见 |
+| 运行时错误 | exception / `console.error` / `console.warn` **均为 0** |
+
+0.3.0-rc.1 上未发现需要改客户端代码的 API 断裂：`slots.inject/register/entries`、`layout.selectPanel`、`layout.panelInfo`、`sessions.list`、`workspaces.list`、`locale.bind/register`、`shortcuts.register` 的现有调用形式全部照常工作。
+
+**仍未验证**（本机隔离实例没有模型凭据，页面停在登录闸门）：格内真实对话流式、格内 `ask_user_question`、格内审批拒绝、`sessions.retain` 与内嵌 Conversation 的完整链路、拖拽与跨重启恢复。这些要在真实宿主（`valentines` 桌面版已是 0.3.0-rc.1）上补验，结论见协作中心 `projects/plugins/dsh-multiview`。
+
 ## 0.1.101 — 2026-11-16
 
 ### 修复：从侧栏「聚焦」打开一个已在分屏里的对话，结果新建了一个分屏

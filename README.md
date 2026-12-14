@@ -16,7 +16,7 @@ Install from npm with `dsh plugin add dsh-multiview`, or search for it under **P
 
 A "Split" icon appears in the left panel list; click it to turn the central column into the stage, click again to return to the native conversation.
 
-- Requires DSH `>=0.2.1-rc.5 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-rc.1 <0.3.0-0` (`engines.dsh`). Each prerelease line is listed explicitly, because node-semver does not let a prerelease match a range that never names its version.
+- Requires DSH `>=0.2.1-rc.5 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0` (`engines.dsh`). Each prerelease line is listed explicitly, because node-semver does not let a prerelease match a range that never names its version.
 - Uninstall: disable/remove on the Plugins page, restart. Two `localStorage` keys stay behind:
   `dsh.multiview.v1` (the saved layout and splits) and `dsh.multiview.update.v1` (the last
   update-check result, so the button does not re-check on every reload). The stage's "Reset"

@@ -93,10 +93,15 @@ const engineRange = pkg.engines?.dsh ?? ''
 ok(satisfiesRange('0.2.1-rc.5', engineRange), 'engines.dsh must accept 0.2.1-rc.5, a version this build is verified on')
 ok(satisfiesRange('0.2.2-rc.1', engineRange), 'engines.dsh must accept 0.2.2-rc.1 (the prerelease trap: a plain >=0.2.1-rc.5 <0.3.0 rejects it)')
 ok(satisfiesRange('0.2.2', engineRange), 'engines.dsh must accept the 0.2.2 final release')
-ok(!satisfiesRange('0.3.0-rc.1', engineRange), 'engines.dsh must not accept an untested 0.3 prerelease')
-ok(!satisfiesRange('0.3.0', engineRange), 'engines.dsh must not accept 0.3.0')
+ok(satisfiesRange('0.3.0-rc.1', engineRange), 'engines.dsh must accept 0.3.0-rc.1, the version this build is verified on (the same prerelease trap: >=0.2.1-rc.5 <0.4.0-0 rejects it)')
+ok(satisfiesRange('0.3.0', engineRange), 'engines.dsh must accept the 0.3.0 line once 0.3.0-rc.1 is named')
+ok(!satisfiesRange('0.3.0-alpha.1', engineRange), 'engines.dsh must not accept an unverified 0.3.0-alpha')
+ok(!satisfiesRange('0.4.0', engineRange), 'engines.dsh must not accept a 0.4 line')
 ok(!satisfiesRange('0.1.9', engineRange), 'engines.dsh must not accept a pre-0.2 line')
-ok(engineRange.includes('<0.2.2-0') && engineRange.includes('<0.2.3-0'), 'engines.dsh must enumerate each prerelease line explicitly')
+ok(
+  engineRange.includes('<0.2.2-0') && engineRange.includes('<0.2.3-0') && engineRange.includes('<0.3.0-0') && engineRange.includes('<0.4.0-0'),
+  'engines.dsh must enumerate each prerelease line explicitly',
+)
 ok(pkg.dsh?.bundle?.patch === './cordis.patch.yml', 'bundle patch must be ./cordis.patch.yml')
 ok(pkg.dsh?.client?.platform === 'web', 'client platform must be web')
 ok(pkg.dsh?.client?.immediately === true, 'client must load immediately')
