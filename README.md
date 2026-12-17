@@ -152,10 +152,16 @@ The only network requests the client makes are the plugin market's same-origin A
 discovery only, a public read of `registry.npmjs.org/dsh-multiview/latest` (no credentials, no
 referrer). Installs still go through the market. `scripts/check.mjs` enforces that list.
 
-`engines.dsh` accepts the `0.2` line from `0.2.1-rc.5` upward; `0.2.0` and 0.2.1 prereleases before
-`rc.5` are excluded. Builds are verified against `0.2.1-rc.5` and `0.2.2-rc.1`, and the toolbar
-tooltip stays silent across those two whole lines (patch-level differences are expected to keep the
-API). On any other minor it appends 「DSH x.y.z 尚未验证」 instead of pretending the build was tested.
+`engines.dsh` accepts
+`>=0.2.1-rc.5 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0`:
+each prerelease line is named explicitly, because semver only lets a prerelease match a comparator on
+its own `major.minor.patch` tuple. Builds are verified against `0.2.1-rc.5`, `0.2.2-rc.1`,
+`0.3.0-rc.1`, `0.3.0-rc.2` and `0.3.0-rc.3` (the last on TokenWorks 0.3.3, which bundles DSH
+`0.3.0-rc.3`): layout, maximize/restore, drag, persistence, in-pane streaming, in-pane
+`ask_user_question` and approval rejection. The toolbar tooltip stays silent on the `0.2.1.x` and
+`0.2.2.x` lines; on a `0.3.0-rc.x` host it still appends 「DSH x.y.z 尚未验证」 until the verified-host
+check covers the 0.3 line. On any other minor it appends the same note instead of pretending the
+build was tested.
 
 - Bugs and feature requests: [issues](https://github.com/Awenforever/dsh-multiview/issues) (templates ask for the two things that matter — plugin version and host version).
 - Multi-pane rendering cost: filed upstream as [discussion #12559](https://github.com/deepseek-ai/deepseek-harness/discussions/12559).
