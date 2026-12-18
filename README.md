@@ -157,13 +157,14 @@ referrer). Installs still go through the market. `scripts/check.mjs` enforces th
 each prerelease line is named explicitly, because semver only lets a prerelease match a comparator on
 its own `major.minor.patch` tuple. Builds are verified against `0.2.1-rc.5`, `0.2.2-rc.1`,
 `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3` and `0.3.0-rc.4`: 2/3/4 panes, maximize/restore, in-pane
-streaming, `ask_user_question` and approval rejection on rc.1–rc.3; rc.4 was checked on a web combo
-host (load, self-check, 2/3/4 panes, maximize/restore, divider drag, persisted layout) and on a
-provider-configured rc4chat profile (in-pane streaming completed: reply `OK` in 17 s; the toolbar
-tooltip showed `分屏 · 0.1.103` with no unverified note). rc.4 has not re-run `ask_user_question` or
-approval rejection. The toolbar tooltip stays silent on the `0.2.1.x` and `0.2.2.x` lines and on
-`0.3.0-rc.1`–`0.3.0-rc.4`; any other host appends 「DSH x.y.z 尚未验证」 until it is verified and added
-to that list.
+streaming, `ask_user_question` and approval rejection on rc.1–rc.4. On rc.4 with `dsh-multiview`
+0.1.103 (configured web profiles): in-pane streaming replied `OK` in 17 s; the `ask_user_question`
+card was answered and the model recapped 「你选了午餐 A。」; an approval card for a
+`danger-full-access` escalation was rejected and the model reported the denial without retrying;
+the toolbar tooltip showed `分屏 · 0.1.103` with no unverified note; the web combo host also passed
+load, self-check, 2/3/4 panes, maximize/restore, divider drag and persisted layout. The toolbar
+tooltip stays silent on the `0.2.1.x` and `0.2.2.x` lines and on `0.3.0-rc.1`–`0.3.0-rc.4`; any
+other host appends 「DSH x.y.z 尚未验证」 until it is verified and added to that list.
 
 - Bugs and feature requests: [issues](https://github.com/Awenforever/dsh-multiview/issues) (templates ask for the two things that matter — plugin version and host version).
 - Multi-pane rendering cost: filed upstream as [discussion #12559](https://github.com/deepseek-ai/deepseek-harness/discussions/12559).

@@ -150,11 +150,12 @@ factory（`variant:'embedded'`）+ `sessions.retain` + `shortcuts` + `locale`。
 `>=0.2.1-rc.5 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0`：
 每条预发布线都要显式点名，因为 semver 只让预发布版本匹配到「同一 major.minor.patch 元组上带预发布」的比较器。
 构建在 `0.2.1-rc.5`、`0.2.2-rc.1`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3` 与 `0.3.0-rc.4` 上验证过：
-2/3/4 格、最大化/还原、格内流式、`ask_user_question`、审批拒绝在 rc.1–rc.3 验过；rc.4 在一个 web combo
-宿主上验了加载、自检、2/3/4 格、最大化/还原、拖分隔线与布局持久化，并在配了 provider 的 rc4chat profile
-上验了格内真实流式（回复 `OK`、17 秒）与 0.1.103 的顶栏 tooltip（显示 `分屏 · 0.1.103`，无「尚未验证」）；
-rc.4 尚未重跑 `ask_user_question` 与审批拒绝。顶栏 tooltip 在 `0.2.1.x`、`0.2.2.x` 线以及
-`0.3.0-rc.1`–`0.3.0-rc.4` 保持静默；其他宿主会追加「DSH x.y.z 尚未验证」，直到验证过并加入该清单。
+2/3/4 格、最大化/还原、格内流式、`ask_user_question`、审批拒绝在 rc.1–rc.4 验过。rc.4 上（配了 provider
+的 web profile、`dsh-multiview 0.1.103`）：格内流式回复 `OK`（17 秒）；`ask_user_question` 卡片作答后模型
+复述「你选了午餐 A。」；`danger-full-access` 提权的审批卡点「拒绝」后模型报告审批被拒且未重试；顶栏
+tooltip 显示 `分屏 · 0.1.103`（无「尚未验证」）；web combo 宿主上还验了加载、自检、2/3/4 格、最大化/还原、
+拖分隔线与布局持久化。顶栏 tooltip 在 `0.2.1.x`、`0.2.2.x` 线以及 `0.3.0-rc.1`–`0.3.0-rc.4` 保持静默；
+其他宿主会追加「DSH x.y.z 尚未验证」，直到验证过并加入该清单。
 
 - Bug 与需求：[issues](https://github.com/Awenforever/dsh-multiview/issues)（模板会问最要紧的两件事：插件版本、宿主版本）。
 - 多格渲染成本：已在上游立项 [discussion #12559](https://github.com/deepseek-ai/deepseek-harness/discussions/12559)。
