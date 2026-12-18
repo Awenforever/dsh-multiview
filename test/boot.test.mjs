@@ -1406,3 +1406,70 @@ test('embeds the shipped Conversation through the host factory', () => {
   assert.equal(typeof call.options.slots.views, 'function', 'the chat view is pinned through the local views slot')
   assert.ok(call.options.fallback !== undefined && call.options.fallback !== null, 'a fallback explains a host without the factory')
 })
+
+test('the toolbar tooltip names the build and appends the unverified note only on hosts this build has not run on', () => {
+  const seeded = {
+    version: 3,
+    layout: {
+      kind: 'split',
+      id: 's1',
+      dir: 'row',
+      ratio: 0.5,
+      a: { kind: 'leaf', id: 'p1', sessionId: 's1' },
+      b: { kind: 'leaf', id: 'p2', sessionId: 's2' },
+    },
+    focused: 'p1',
+    preset: 2,
+    seeded: true,
+    views: [],
+    currentViewId: null,
+  }
+  const dom = installDom({ 'dsh.multiview.v1': JSON.stringify(seeded) })
+  const context = createContext()
+  const host = globalThis
+  let loaded = null
+  host.__ModuleLoader__ = { load: (spec) => { loaded = spec } }
+  delete host.__DSH_BOOT__
+  const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+  new Function('window', 'document', 'localStorage', source)(host, dom.document ?? globalThis.document, globalThis.localStorage)
+  const module = loaded.factory((name) => {
+    if (name === 'react') return React
+    throw new Error('unexpected require: ' + name)
+  })
+  module.apply(context.ctx)
+  const main = context.registered.find((entry) => entry.name === 'main')
+  assert.ok(main !== undefined, 'main panel was not registered')
+
+  const titleFor = (version) => {
+    if (version === undefined) delete host.__DSH_BOOT__
+    else host.__DSH_BOOT__ = { release: { version } }
+    const tree = main.component({
+      renderSlot: () => null,
+      SessionProvider: ({ children }) => children,
+      useSessions: (selector) => selector(SESSIONS),
+      useSessionStatus: (selector) => selector(new Map()),
+    })
+    const bar = findByClass(expand(tree), 'mv-bar-title')
+    assert.equal(bar.length, 1, 'the toolbar title is missing')
+    return bar[0].props.title
+  }
+
+  try {
+    const base = titleFor(undefined)
+    assert.ok(typeof base === 'string' && base.includes(' · '), 'the tooltip names the running build: ' + base)
+    /* Hosts the bundle has actually run on stay quiet (README "Status and support"). */
+    for (const version of ['0.2.1-rc.5', '0.2.1', '0.2.2-rc.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4']) {
+      assert.equal(titleFor(version), base, version + ' is a verified host, so its tooltip must not carry the unverified note')
+    }
+    /* Anything not on that list — including later 0.3 rcs and plain 0.3.0 — has to say so. */
+    for (const version of ['0.2.0', '0.2.3-rc.1', '0.3.0-rc.0', '0.3.0-rc.5', '0.3.0-rc.10', '0.3.0-rc.4.1', '0.3.0', '0.3.1', '0.4.0-rc.1']) {
+      const title = titleFor(version)
+      assert.notEqual(title, base, version + ' has not been verified; the tooltip must say so')
+      /* The locale face is not bound in this fake host, so the note renders as its key here; the real
+         UI fills the version placeholder. What matters at this level is that the note is appended. */
+      assert.ok(title.startsWith(base + ' · '), 'an unverified host must append the note: ' + title)
+    }
+  } finally {
+    delete host.__DSH_BOOT__
+  }
+})

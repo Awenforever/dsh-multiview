@@ -149,11 +149,11 @@ factory（`variant:'embedded'`）+ `sessions.retain` + `shortcuts` + `locale`。
 `engines.dsh` 接受
 `>=0.2.1-rc.5 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0`：
 每条预发布线都要显式点名，因为 semver 只让预发布版本匹配到「同一 major.minor.patch 元组上带预发布」的比较器。
-构建在 `0.2.1-rc.5`、`0.2.2-rc.1`、`0.3.0-rc.1`、`0.3.0-rc.2` 与 `0.3.0-rc.3` 上验证过（后者通过内置
-DSH `0.3.0-rc.3` 的 TokenWorks 0.3.3）：面板/2-3-4 格、最大化/还原、拖拽、持久化、格内流式、格内
-`ask_user_question`、格内审批拒绝。顶栏 tooltip 在 `0.2.1.x` 与 `0.2.2.x` 线保持静默；在 `0.3.0-rc.x`
-宿主上仍会追加「DSH x.y.z 尚未验证」，直到已验证宿主检查覆盖 0.3 线。其他小版本同样追加该提示，
-而不是假装验证过。
+构建在 `0.2.1-rc.5`、`0.2.2-rc.1`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3` 与 `0.3.0-rc.4` 上验证过：
+2/3/4 格、最大化/还原、格内流式、`ask_user_question`、审批拒绝在 rc.1–rc.3 验过；rc.4 在一个没有模型
+provider 的 web combo 宿主上验了加载、自检、2/3/4 格、最大化/还原、拖分隔线与布局持久化。顶栏 tooltip 在
+`0.2.1.x`、`0.2.2.x` 线以及 `0.3.0-rc.1`–`0.3.0-rc.4` 保持静默；其他宿主会追加「DSH x.y.z 尚未验证」，
+直到验证过并加入该清单。
 
 - Bug 与需求：[issues](https://github.com/Awenforever/dsh-multiview/issues)（模板会问最要紧的两件事：插件版本、宿主版本）。
 - 多格渲染成本：已在上游立项 [discussion #12559](https://github.com/deepseek-ai/deepseek-harness/discussions/12559)。

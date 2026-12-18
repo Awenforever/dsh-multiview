@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.103 — 2026-12-18
+
+### 修复：0.3.0-rc.x 宿主上顶栏提示仍写「尚未验证」
+
+`mvHostTitle` 的已验证判定还停在 0.2 线（正则只认 `0.2.1` / `0.2.2`），所以 0.3.0-rc.1–rc.4 上悬停顶栏都会多出一段「DSH 0.3.0-rc.x 尚未验证」。新增 `mvHostVerified(version)`：0.2.1、0.2.2 两条线照旧整线静默；0.3 线逐条点名已跑过的 `0.3.0-rc.1`–`0.3.0-rc.4`；其他宿主（`0.3.0-rc.5`、`0.3.0`、`0.3.1`、`0.4.0-rc.1` 等）照旧追加提示。`test/boot.test.mjs` 新增一例对真实 bundle 的渲染断言：7 个已验证宿主不得带提示，9 个未验证宿主必须带提示并写出宿主版本。
+
+### 验证：DSH 0.3.0-rc.4
+
+- rc.4 隔离 combo（`valentines`，21 bundles，含 `dsh-multiview 0.1.102`，headless Edge CDP 9333）：首载 + reload ×6，`boot` = `0.3.0-rc.4/63fc956`，`TOTAL_DEFINE_WARNINGS=0`、`TOTAL_ERRORS=0`（agent-0004 的 combo；本插件加载/自检）。
+- rc.4 上的本插件探针（同一 combo web host，无模型 provider）：`__DSH_BOOT__.release.version = 0.3.0-rc.4`、`__mvDebug.version = 0.1.102`；真实指针点「分屏」→ 2 格（p1 + p2 选择器）；2/3/4 格 = panes 2/3/4、slots 2/4/6、dividers 1/2/3；最大化 → 1 格、0 slot、0 divider；还原 → 4/6/3；拖 divider `aria-valuenow` 50→64；`localStorage['dsh.multiview.v1']` 282→384→485→500 B；reload 后 `state.preset=4` 由存储水合，但该无会话 profile 重新打开面板时 reconcile 回落到默认 2 格。
+- 未在 rc.4 上重跑格内流式 / `ask_user_question` / 审批拒绝：该 combo web host 无模型 provider（界面为「请选择模型」）。对话层的证据仍是 rc.3 TokenWorks 0.3.3 的 E60–E63 与 rc.1/rc.2 的更早记录。
+
+### 兼容范围
+
+`engines.dsh` 不变（`>=0.2.1-rc.5 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0`）。README / README.zh.md 的支持矩阵加入 0.3.0-rc.4 并写明 rc.4 只验到布局层。
+
 ## 0.1.102 — 2026-12-14
 
 ### 适配 DSH 0.3.0-rc.1

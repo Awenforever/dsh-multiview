@@ -199,9 +199,21 @@ function mvHostTitle(): string {
   try {
     const version = (window as any).__DSH_BOOT__?.release?.version
     if (typeof version !== 'string' || version === '') return base
-    if (/^0\.2\.[12](?![0-9])/.test(version)) return base
+    if (mvHostVerified(version)) return base
     return base + ' · ' + mvFormat(T('hostUnverified'), { version })
   } catch (error) {
     return base
   }
+}
+
+/**
+ * Host versions this build has actually run on (README "Status and support").
+ *
+ * 0.2.1 and 0.2.2 are taken as whole lines: patch releases there keep the API. The 0.3 line is
+ * prerelease-only, so each verified rc is named; a later rc or a 0.3 patch still gets the note
+ * until this list is extended together with the evidence.
+ */
+function mvHostVerified(version: string): boolean {
+  if (/^0\.2\.[12](?![0-9])/.test(version)) return true
+  return /^0\.3\.0-rc\.[1-4](?![0-9A-Za-z.-])/.test(version)
 }

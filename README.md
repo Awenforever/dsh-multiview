@@ -156,12 +156,12 @@ referrer). Installs still go through the market. `scripts/check.mjs` enforces th
 `>=0.2.1-rc.5 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0`:
 each prerelease line is named explicitly, because semver only lets a prerelease match a comparator on
 its own `major.minor.patch` tuple. Builds are verified against `0.2.1-rc.5`, `0.2.2-rc.1`,
-`0.3.0-rc.1`, `0.3.0-rc.2` and `0.3.0-rc.3` (the last on TokenWorks 0.3.3, which bundles DSH
-`0.3.0-rc.3`): layout, maximize/restore, drag, persistence, in-pane streaming, in-pane
-`ask_user_question` and approval rejection. The toolbar tooltip stays silent on the `0.2.1.x` and
-`0.2.2.x` lines; on a `0.3.0-rc.x` host it still appends 「DSH x.y.z 尚未验证」 until the verified-host
-check covers the 0.3 line. On any other minor it appends the same note instead of pretending the
-build was tested.
+`0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3` and `0.3.0-rc.4`: 2/3/4 panes, maximize/restore, in-pane
+streaming, `ask_user_question` and approval rejection on rc.1–rc.3; rc.4 was checked on a web combo
+host with no model provider (load, self-check, 2/3/4 panes, maximize/restore, divider drag and
+persisted layout). The toolbar tooltip stays silent on the `0.2.1.x` and `0.2.2.x` lines and on
+`0.3.0-rc.1`–`0.3.0-rc.4`; any other host appends 「DSH x.y.z 尚未验证」 until it is verified and added
+to that list.
 
 - Bugs and feature requests: [issues](https://github.com/Awenforever/dsh-multiview/issues) (templates ask for the two things that matter — plugin version and host version).
 - Multi-pane rendering cost: filed upstream as [discussion #12559](https://github.com/deepseek-ai/deepseek-harness/discussions/12559).
