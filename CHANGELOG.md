@@ -11,6 +11,8 @@
 - rc.4 隔离 combo（`valentines`，21 bundles，含 `dsh-multiview 0.1.102`，headless Edge CDP 9333）：首载 + reload ×6，`boot` = `0.3.0-rc.4/63fc956`，`TOTAL_DEFINE_WARNINGS=0`、`TOTAL_ERRORS=0`（agent-0004 的 combo；本插件加载/自检）。
 - rc.4 上的本插件探针（同一 combo web host，无模型 provider）：`__DSH_BOOT__.release.version = 0.3.0-rc.4`、`__mvDebug.version = 0.1.102`；真实指针点「分屏」→ 2 格（p1 + p2 选择器）；2/3/4 格 = panes 2/3/4、slots 2/4/6、dividers 1/2/3；最大化 → 1 格、0 slot、0 divider；还原 → 4/6/3；拖 divider `aria-valuenow` 50→64；`localStorage['dsh.multiview.v1']` 282→384→485→500 B；reload 后 `state.preset=4` 由存储水合，但该无会话 profile 重新打开面板时 reconcile 回落到默认 2 格。
 - 未在 rc.4 上重跑格内流式 / `ask_user_question` / 审批拒绝：该 combo web host 无模型 provider（界面为「请选择模型」）。对话层的证据仍是 rc.3 TokenWorks 0.3.3 的 E60–E63 与 rc.1/rc.2 的更早记录。
+- （同日补充）`rc4chat` profile（配了 provider 的 rc.4 web host）：`dsh-multiview 0.1.103` 的顶栏 tooltip 实测 `分屏 · 0.1.103`（不再出现「尚未验证」）；**格内真实流式通过**（发「只回复 OK 两个字符，不要任何解释。」→「已完成，用时 17秒」+ `OK`，28.8K tok，deepseek-flash High）。`ask_user_question` 与审批拒绝**未**在 rc.4 重跑（自动化驱动卡点：空白 hero 的发送按钮 disabled、treeitem 单击未切换会话；非插件报错）。
+- （同日补充）`dsh-multiview 0.1.103` 也在真实 TokenWorks 0.3.3（DSH 0.3.0-rc.3）上升级复验：tooltip `分屏 · 0.1.103`、2/3/4 格、最大化/还原、拖 50→65、格内流式回 `OK`（11s、24.8K tok）。
 
 ### 兼容范围
 

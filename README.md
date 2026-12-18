@@ -158,8 +158,10 @@ each prerelease line is named explicitly, because semver only lets a prerelease 
 its own `major.minor.patch` tuple. Builds are verified against `0.2.1-rc.5`, `0.2.2-rc.1`,
 `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3` and `0.3.0-rc.4`: 2/3/4 panes, maximize/restore, in-pane
 streaming, `ask_user_question` and approval rejection on rc.1–rc.3; rc.4 was checked on a web combo
-host with no model provider (load, self-check, 2/3/4 panes, maximize/restore, divider drag and
-persisted layout). The toolbar tooltip stays silent on the `0.2.1.x` and `0.2.2.x` lines and on
+host (load, self-check, 2/3/4 panes, maximize/restore, divider drag, persisted layout) and on a
+provider-configured rc4chat profile (in-pane streaming completed: reply `OK` in 17 s; the toolbar
+tooltip showed `分屏 · 0.1.103` with no unverified note). rc.4 has not re-run `ask_user_question` or
+approval rejection. The toolbar tooltip stays silent on the `0.2.1.x` and `0.2.2.x` lines and on
 `0.3.0-rc.1`–`0.3.0-rc.4`; any other host appends 「DSH x.y.z 尚未验证」 until it is verified and added
 to that list.
 
