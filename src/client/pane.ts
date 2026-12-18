@@ -108,7 +108,13 @@ function PaneHost(props) {
     if (sessionId === null || sessionId === undefined || ready !== true) return undefined
     let reference = null
     try {
-      reference = PTX.sessions.retain(sessionId, { source: 'multiview' })
+      /* `conversation` is the facet that lets the host's `uiConversation` feed a retained Session:
+         since DSH 0.3.0-rc.4 its `retainedConversation` gate requires `retainedFacets.conversation > 0`,
+         and the host's own main view, sidebar and subagent chat all pass it. Retaining the Session
+         without the facet leaves the pane with its shell (title, phase, composer, statistics) but
+         an empty chat flow — the pane's events are loaded, yet never assembled into entries.
+         Older hosts ignore the extra option. */
+      reference = PTX.sessions.retain(sessionId, { source: 'multiview', facets: { conversation: true } })
     } catch (error) {
       setState({ reference: null, error: error instanceof Error ? error.message : String(error) })
       return undefined

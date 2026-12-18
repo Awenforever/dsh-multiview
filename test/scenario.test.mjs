@@ -219,3 +219,27 @@ test('the toolbar tooltip names the running build', () => {
   assert.match(tooltip, /\d+\.\d+\.\d+/, 'the tooltip names a version')
   assert.ok(tooltip.includes(hook.version), 'and it is the version of the running bundle')
 })
+
+test('every pane retains its Session with the conversation facet, so the host assembles its chat', () => {
+  /* DSH 0.3.0-rc.4: uiConversation.retainedConversation only feeds a Session the host is
+     "conversation"-retaining (`retainedFacets.conversation > 0`). Without the facet a pane keeps
+     its shell (title, phase, composer, statistics) but shows no entries, even though the Session
+     is open and its events are loaded. The host's main view, sidebar and subagent chat all pass
+     `facets: { conversation: true }`; a pane must do the same. */
+  const list = makeSessions(['s1', 's2', 's3'])
+  const { stage, hook, retainCalls } = bootHost({ sessions: list })
+  const harness = createHarness()
+  hook.shape(3)
+  hook.bind('p1', 's1')
+  hook.bind('p2', 's2')
+  hook.bind('p3', 's3')
+  const tree = harness.render(stage, props(list))
+  assert.equal(byClass(tree, 'mv-pane').length, 3, 'three panes render')
+  assert.ok(retainCalls.length >= 3, 'each pane asked the host to retain its Session')
+  const retainedIds = [...new Set(retainCalls.map(([id]) => id))].sort()
+  assert.deepEqual(retainedIds, ['s1', 's2', 's3'], 'one retention per bound Session, none unbound')
+  for (const [id, options] of retainCalls) {
+    assert.equal(options.source, 'multiview', `pane ${id} keeps the multiview source`)
+    assert.equal(options.facets?.conversation, true, `pane ${id} holds the conversation facet`)
+  }
+})

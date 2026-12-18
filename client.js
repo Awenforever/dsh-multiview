@@ -11,7 +11,7 @@ const NS = 'multiview';
 const MV_PANEL_ID = 'multiview';
 const MV_PANE_SLOT = 'multiview.pane';
 const MV_STORAGE_KEY = 'dsh.multiview.v1';
-const MV_PLUGIN_VERSION = '0.1.103';
+const MV_PLUGIN_VERSION = '0.1.104';
 const MV_ZH = {
     panel: '分屏',
     panelAttention: '{count} 格需要你处理',
@@ -1920,7 +1920,10 @@ function PaneHost(props) {
         let reference = null;
         try {
             reference = PTX.sessions.retain(sessionId, {
-                source: 'multiview'
+                source: 'multiview',
+                facets: {
+                    conversation: true
+                }
             });
         } catch (error) {
             setState({

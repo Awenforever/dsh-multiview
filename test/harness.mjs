@@ -360,6 +360,8 @@ export function bootHost(options = {}) {
 
   const registered = []
   registered.shortcuts = []
+  /* Every Session retention a pane asks for, in order: [sessionId, options]. */
+  const retainCalls = []
   const panel = { activePanelId: options.activePanelId === undefined ? 'multiview' : options.activePanelId }
   const context = {
     effect: (body) => { if (typeof body === 'function') body(); return () => {} },
@@ -376,7 +378,7 @@ export function bootHost(options = {}) {
     },
     sessions: {
       list: { getSnapshot: () => list },
-      retain: () => ({ ready: Promise.resolve(), release: () => {} }),
+      retain: (...args) => { retainCalls.push(args); return { ready: Promise.resolve(), release: () => {} } },
       useList: (selector) => selector(list),
       /* Content search: the happy path by default; a test can override it through options.search. */
       search: options.search ?? (() => Promise.resolve({ ok: true, value: { items: [], hasMore: false } })),
@@ -444,6 +446,7 @@ export function bootHost(options = {}) {
     /* Every slot registration, so a test can drive the sidebar row action and menu item. */
     entries: registered,
     context,
+    retainCalls,
   }
 }
 

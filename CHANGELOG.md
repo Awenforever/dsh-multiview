@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.104 — 2026-12-18
+
+### 修复：0.3.0-rc.x 上多格分屏只有主视图会话显示内容，其余格只有外壳（消息空白）
+
+**现象**：DSH 0.3.0-rc.4（live `invictus`，0.1.103）里打开 4 格并绑定 4 个会话后，只有打开分屏前主视图正在显示的那个会话有消息；其余格的标题、`data-content-phase=active`、composer 和页脚统计（轮数/步数/tok）都在，`[data-conversation-content]` 也挂载正常，但 `conversation.chat.flow` 为空（0–1 个子节点，至多只有「深度求索中」）。隔离复现（`valentines` rc.4 `mv4`）：宿主 session 事件其实已加载（`openState=open`，事件 78/26/21 条），但 `uiConversation` 的 `BoundConversation` 未装配（`activeTargets=0`、`groupedEntries=0`）。
+
+**根因**：DSH 0.3.0 起的 `uiConversation.retainedConversation(owner)` 只在 `retainInfo.retainedFacets.conversation > 0` 时为保留会话提供对话数据。宿主的 `mainView` / `sidebarView` / `sidebarChat` 调用 `sessions.retain` 时都传 `{ facets: { conversation: true } }`；插件 `PaneHost` 只传 `{ source: 'multiview' }`，所以非主视图的 pane 拿不到对话装配。
+
+**修复**：`PaneHost` 的 `PTX.sessions.retain(sessionId, …)` 增加 `facets: { conversation: true }`（`src/client/pane.ts`，重建 `client.js`）。rc.2/rc.3 的宿主已解构该选项；0.2.2-rc.1 只解构 `{ source, signal }`，多余字段被忽略；`engines.dsh` 不变。
+
+**验证**（隔离 rc.4 web host `mv4`：`valentines`，DSH `0.3.0-rc.4/63fc956`，把 `dsh-multiview` 的 `client.js` 替换为本构建产物，headless Edge CDP 9337，`__mvDebug.version=0.1.104`）：
+- 真实点击主视图会话「仅回复 OK 指令」→ 侧栏「分屏」→ 4 格 → 绑定 4 个不同会话：修复前 p1 有内容（flow 16 子节点 / 269 字），p2/p3/p4 `flowChildren=0`、`nodeSlots=0`；修复后四格全部渲染：`flowChildren` 16/22/5/5、`nodeSlots` 19/29/9/7、`textLen` 269/939/450/179。
+- 换绑到从未打开过的会话立即渲染（5 个 flow 子节点 / 180 字）；清空一格回到 picker 后重新绑定另一会话恢复（22 个 / 939 字）。
+- 探针版核对（同构建 + 仅测试 home 的 `__hostProbe`）：修复后 p1–p4 的 `uiConversation` 均为 `activeTargets=1`、`groupedEntries` 16/22/5/5；修复前 p2/p3/p4 为 `activeTargets=0`、`groupedEntries=0`（宿主事件已加载）。
+- 测试：`npm test` 114/114（新增「every pane retains its Session with the conversation facet, so the host assembles its chat」）；`scripts/check.mjs` exit 0。
+
 ## 0.1.103 — 2026-12-18
 
 ### 修复：0.3.0-rc.x 宿主上顶栏提示仍写「尚未验证」

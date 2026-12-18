@@ -154,7 +154,7 @@ factory（`variant:'embedded'`）+ `sessions.retain` + `shortcuts` + `locale`。
 的 web profile、`dsh-multiview 0.1.103`）：格内流式回复 `OK`（17 秒）；`ask_user_question` 卡片作答后模型
 复述「你选了午餐 A。」；`danger-full-access` 提权的审批卡点「拒绝」后模型报告审批被拒且未重试；顶栏
 tooltip 显示 `分屏 · 0.1.103`（无「尚未验证」）；web combo 宿主上还验了加载、自检、2/3/4 格、最大化/还原、
-拖分隔线与布局持久化。顶栏 tooltip 在 `0.2.1.x`、`0.2.2.x` 线以及 `0.3.0-rc.1`–`0.3.0-rc.4` 保持静默；
+拖分隔线与布局持久化。0.1.104 在 rc.4 隔离 web host 上（4 个已绑定会话）：每格都能渲染自己的对话——修复让每格 retain 时带上宿主的 `conversation` facet，从未在主视图打开过的会话也能水合（4 格 chat-flow 行数 16/22/5/5；换绑与清空再绑均通过）。顶栏 tooltip 在 `0.2.1.x`、`0.2.2.x` 线以及 `0.3.0-rc.1`–`0.3.0-rc.4` 保持静默；
 其他宿主会追加「DSH x.y.z 尚未验证」，直到验证过并加入该清单。
 
 - Bug 与需求：[issues](https://github.com/Awenforever/dsh-multiview/issues)（模板会问最要紧的两件事：插件版本、宿主版本）。

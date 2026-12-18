@@ -162,7 +162,11 @@ streaming, `ask_user_question` and approval rejection on rc.1–rc.4. On rc.4 wi
 card was answered and the model recapped 「你选了午餐 A。」; an approval card for a
 `danger-full-access` escalation was rejected and the model reported the denial without retrying;
 the toolbar tooltip showed `分屏 · 0.1.103` with no unverified note; the web combo host also passed
-load, self-check, 2/3/4 panes, maximize/restore, divider drag and persisted layout. The toolbar
+load, self-check, 2/3/4 panes, maximize/restore, divider drag and persisted layout. On rc.4 with
+0.1.104 (isolated web host, four bound Sessions): every pane renders its own transcript — the fix
+retains each pane's Session with the host's `conversation` facet, so Sessions never opened in the
+main view hydrate too (4 panes with 16/22/5/5 chat-flow rows; rebind and clear-then-bind checked).
+The toolbar
 tooltip stays silent on the `0.2.1.x` and `0.2.2.x` lines and on `0.3.0-rc.1`–`0.3.0-rc.4`; any
 other host appends 「DSH x.y.z 尚未验证」 until it is verified and added to that list.
 
