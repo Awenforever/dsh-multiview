@@ -256,6 +256,34 @@ test('the client bundle boots, installs its slots and renders the stage', () => 
     assert.equal(typeof entry.label, 'function', entry.id + ' has no label')
     assert.ok(Array.isArray(entry.regions) && entry.regions.length > 0, entry.id + ' declares no regions')
   }
+
+  /* Default chords must not collide with the host's own defaults. The DSH shortcut registry
+     validates the desktop:* defaults of every registered command on every platform and throws
+     on the first conflict: 0.1.105 shipped `multiview.pane.orient` on Mod+Alt+O, which DSH
+     0.3.0-rc.4's `workspace.openLocal` already owns on desktop; the whole default was
+     rejected (registering the command without a binding on every platform), seen in the
+     invictus live console. Host defaults that use primary+alt on desktop, read from the
+     loaded modules of DSH 0.3.0-rc.4 on 2026-12-20: KeyO (open in app), KeyB (layout /
+     sidebar right), Enter (sidebar right), KeyT (browser), KeyP (files), Comma (settings).
+     `page.close`/`page.refresh` only take alt on the web platform, where this plugin binds
+     nothing. Keep this list current when the host adds defaults. */
+  const HOST_DESKTOP_PRIMARY_ALT = ['KeyO', 'KeyB', 'Enter', 'KeyT', 'KeyP', 'Comma']
+  const chords = { 'desktop:macos': new Set(), 'desktop:windows': new Set(), 'desktop:linux': new Set() }
+  for (const entry of context.registered.shortcuts) {
+    assert.ok(entry.defaults !== undefined && entry.defaults !== null, entry.id + ' has a defaults table')
+    for (const platform of ['desktop:macos', 'desktop:windows', 'desktop:linux']) {
+      const binding = entry.defaults[platform]
+      assert.ok(binding !== undefined, entry.id + ' must carry its desktop default for ' + platform)
+      const chord = [...binding.modifiers].sort().join('+') + '+' + binding.code
+      assert.equal(chords[platform].has(chord), false, 'two commands share the default ' + chord + ' on ' + platform)
+      chords[platform].add(chord)
+      if (binding.modifiers.length === 2 && binding.modifiers.includes('primary') && binding.modifiers.includes('alt')) {
+        assert.equal(HOST_DESKTOP_PRIMARY_ALT.includes(binding.code), false, entry.id + ' would collide with a host default on Mod+Alt+' + binding.code + ' (' + platform + ')')
+      }
+      if (entry.id === 'multiview.pane.orient') assert.equal(binding.code, 'KeyL', 'the orientation command is bound to Mod+Alt+L')
+    }
+    assert.equal(entry.defaults.web, undefined, entry.id + ' leaves web unbound (host allows almost nothing there)')
+  }
   /* The panel gate is what keeps these commands inert on the normal conversation. */
   const gated = context.registered.shortcuts[0].resolve()
   assert.equal(gated.status, 'handled', 'commands must resolve to handled on the split panel')

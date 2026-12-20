@@ -51,7 +51,7 @@ Shortcuts (module defaults; rebind in **Settings → Shortcuts**):
 | Swap places with the next pane | `Mod+Alt+S` |
 | Maximize or restore the focused pane | `Mod+Alt+M` |
 | Remove the focused pane from the split | `Mod+Alt+W` |
-| Flip split orientation (side by side ⇄ stacked) | `Mod+Alt+O` |
+| Flip split orientation (side by side ⇄ stacked) | `Mod+Alt+L` |
 
 The divider itself is a focusable separator: `←`/`→` (or `↑`/`↓` on a stacked split) move it by 2 %,
 `Shift` takes 5 % steps, and `Home` / `Enter` / `Space` restore an even split.

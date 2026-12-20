@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.106 — 2026-12-20
+
+### 修复：`multiview.pane.orient` 的默认键与宿主 `workspace.openLocal` 冲突（`Mod+Alt+O` → `Mod+Alt+L`）
+
+DSH 的快捷键注册表会把每个命令的 `desktop:*` 默认键在所有平台上逐一校验冲突，**任一平台撞键就整条拒绝**。0.1.105 给方向切换选的默认键 `Mod+Alt+O` 与宿主 `@deepseek-ai/dsh-client-ui-open-in-app` 的 `workspace.openLocal` 默认键相同（desktop 三平台都是 `primary+alt+O`）。0.1.105 发布后，在 invictus live 页面的控制台里读到：
+
+```
+dsh-multiview: default binding rejected, registering without one: multiview.pane.orient
+Error: Conflicting shortcut defaults: multiview.pane.orient and workspace.openLocal (desktop:macos)
+```
+
+即该命令被降级为「无默认键」注册（命令仍可用、可在 设置 → 快捷键 自绑；方向按钮/mvSetAxis 功能不受影响），README/CHANGELOG 里「默认 `Mod+Alt+O`」的说法不成立。web 测试台（`mv105`）没有发现它，因为 Web 端插件本来就不注册桌面默认绑定，宿主不校验 —— 这是真浏览器验收的盲区，由 live 控制台暴露。
+
+- 默认键改为 **`Mod+Alt+L`**（Layout）。已只读扫描 invictus live 上 DSH 0.3.0-rc.4 的 120 个已加载模块（宿主 + 已装插件）：`primary+alt` 桌面默认键已被 `KeyO`（open in app）、`KeyB`（layout / sidebar right）、`Enter`（sidebar right）、`KeyT`（browser）、`KeyP`（files）、`Comma`（settings）占用；`KeyL` 在所有模块的所有 `alt` 修饰键默认绑定里零命中（`page.refresh` 只在 web 平台用 `primary+alt+KeyR`，桌面是 `primary+KeyR`；本插件不在 web 注册默认键）。`i18n.ts`、README、VERIFY-BY-HAND 同步为 `Mod+Alt+L`。
+- 回归测试（`test/boot.test.mjs`）：读取注册到宿主的 `defaults`，断言每个命令在 `desktop:macos/windows/linux` 都有默认键、插件内各默认和弦互不重复、`orient` 的默认键是 `KeyL`、不在 web 注册默认键，且任何 `primary+alt` 默认键不在宿主已占用的 `KeyO / KeyB / Enter / KeyT / KeyP / Comma` 之列。`npm test` **121/121 通过**（测试数不变：在既有 boot 测试中追加断言）。
+- 方向切换功能本体（`mvTranspose`、方向 chips、窄窗等）与 0.1.105 完全相同，已由 E75 真浏览器验收覆盖；本版只修默认快捷键这一处，无其他行为改动。
+
 ## 0.1.105 — 2026-12-20
 
 ### 新增：可切换的排布方向（左右 ⇄ 上下）——长屏也能上下二分屏
@@ -11,7 +28,7 @@
 - 舞台顶栏在 `2` `3` `4` 旁新增两个方向按钮（`左右排布` / `上下排布`，带图标的 chip，`aria-pressed` 标注当前方向）：点一下**当前分屏立即转置**；同一方向再点是无操作，不会重建已拖好的比例。之后 `2`/`3`/`4` 换格数时沿用当前布局根分裂的方向——方向不需要新的持久字段，布局树本身就是「记忆」，已保存的横/纵视图天然共存与恢复。
 - 首次打开（没有已保存布局的新 profile）：若舞台高于宽，默认就是上下排布（`mvSeedStageAxis`）；一旦有保存布局或用户显式选过方向（`seeded`），窗口尺寸变化与重开面板都不会自动翻转。
 - 窄窗判定方向感知：`mvStageNarrow(width, height, axis)`——左右布局仍是宽 `< 900` 或高 `< 520` 折成单格；上下布局只受高 `< 520` 与单格宽度下限 `宽 < 520` 约束（原来 1080 宽竖屏去掉侧栏后舞台约 800px，会被 `宽 < 900` 提前折成单格，方向切换根本无从显示）。
-- 新快捷键 `Mod+Alt+O`（命令 `multiview.pane.orient`，可在设置里改键）：在两个方向间切换；仅分屏面板激活时生效。
+- 新快捷键（命令 `multiview.pane.orient`，可在设置里改键）：在两个方向间切换；仅分屏面板激活时生效。0.1.105 原拟默认 `Mod+Alt+O`，发布后发现与宿主 `workspace.openLocal` 冲突而被宿主拒绝，**0.1.106 改为 `Mod+Alt+L`**（见上）。
 - 调试口（仅 loopback）新增 `axis()` 与 `orient('row'|'col')`。
 
 ### 验证（单测层 + 真浏览器）
@@ -26,7 +43,7 @@
 
 **单测层**：`npm test` **121/121 通过**（新增：转置对合/翻转全部方向且只翻方向；`col` 预置是 `row` 的精确转置；`mvShapeTo` 沿用根方向、显式 axis 可覆盖；方向感知窄窗边界 900/520；方向按钮点击→立即转置、`aria-pressed`、重复点击无操作、3 格上下预置、转置两次还原同一棵树、快捷键切换；新竖屏首开默认上下、显式选左右后重开不被翻转、已存左右布局在竖屏不被翻转；700×900 上下两格不折叠、左右在 700 宽折单格、单格宽 <520 折单格、1400 宽恢复两格）。`scripts/check.mjs` 通过。
 
-真浏览器验收已按 `docs/VERIFY-BY-HAND.md` §1.11–§1.14 在 valentines 测试台 `mv105` 通过（见上）；桌面壳专属项（默认快捷键 `Mod+Alt+O` 的真机按键）待桌面安装后人工确认。未推 tag/未发布。
+真浏览器验收已按 `docs/VERIFY-BY-HAND.md` §1.11–§1.14 在 valentines 测试台 `mv105` 通过（见上）；桌面壳专属项（默认快捷键的真机按键）待桌面安装后人工确认。0.1.105 随后于 2026-12-20 发布（tag `v0.1.105`，CI run `50605080574`，npm latest）；发布后在 invictus live 控制台发现其默认键 `Mod+Alt+O` 与宿主冲突被拒 → 0.1.106 改为 `Mod+Alt+L`（见上）。
 
 ## 0.1.104 — 2026-12-18
 

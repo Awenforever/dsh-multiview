@@ -280,7 +280,14 @@ function apply(ctx) {
   mvRegisterShortcut(ctx, {
     id: 'multiview.pane.orient',
     labelKey: 'shortcutOrient',
-    code: 'KeyO',
+    /* `KeyL` (Layout), not `KeyO`: DSH 0.3.0-rc.4's own `workspace.openLocal`
+       (`@deepseek-ai/dsh-client-ui-open-in-app`) already owns Mod+Alt+O on desktop, and the
+       host's shortcut registry validates every platform's defaults. A colliding default is
+       rejected for ALL platforms and the command silently loses its binding (observed in
+       the invictus live console on 0.1.105: "Conflicting shortcut defaults:
+       multiview.pane.orient and workspace.openLocal (desktop:macos)"). `KeyL` was checked
+       against every host and plugin default loaded in the live page on 2026-12-20. */
+    code: 'KeyL',
     run: () => {
       mvSetAxis(mvLayoutAxis(mvGetState().layout) === 'row' ? 'col' : 'row')
     },
