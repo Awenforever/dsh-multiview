@@ -14,11 +14,19 @@
 - 新快捷键 `Mod+Alt+O`（命令 `multiview.pane.orient`，可在设置里改键）：在两个方向间切换；仅分屏面板激活时生效。
 - 调试口（仅 loopback）新增 `axis()` 与 `orient('row'|'col')`。
 
-### 验证（单测层）
+### 验证（单测层 + 真浏览器）
 
-`npm test` **121/121 通过**（新增：转置对合/翻转全部方向且只翻方向；`col` 预置是 `row` 的精确转置；`mvShapeTo` 沿用根方向、显式 axis 可覆盖；方向感知窄窗边界 900/520；方向按钮点击→立即转置、`aria-pressed`、重复点击无操作、3 格上下预置、转置两次还原同一棵树、快捷键切换；新竖屏首开默认上下、显式选左右后重开不被翻转、已存左右布局在竖屏不被翻转；700×900 上下两格不折叠、左右在 700 宽折单格、单格宽 <520 折单格、1400 宽恢复两格）。`scripts/check.mjs` 通过。
+**真浏览器验收（2026-12-20，valentines 持久测试台 `mv105`：DSH 0.3.0-rc.4 web host 43500 + headless Edge CDP 9350，profile 由 `dsh-multiview-0.1.105.tgz`（commit `0ab1e24`）安装；boot entry rev `ab989ec87023`、`__mvDebug.version=0.1.105`；headless Edge 真实鼠标/键盘输入 + DOM probe + 9 张截图）**：
+- `VERIFY-BY-HAND` §1.11：两格绑定真实会话「要求只回复 DONE」（161 字/flow 5）与「回复“OK”即可」（155 字/flow 5）；真实拖动竖向分割线 50→55（ratio 0.550176）；真实点「上下排布」chip → `dir=col`、ratio **保持 0.550176**、p1 [280,37,1136,424] 在上 / p2 [280,462,1136,346] 在下、分割线 `dir=col` `aria-orientation=horizontal` `aria-valuenow=55`、`aria-pressed` col=true/row=false、两会话正文/标题保留；再点「左右排布」立即还原（p1 [280,37,624,771]、p2 [905,37,511,771]、vertical/55）。
+- §1.12：保持上下，真实点 `3` → `dir=col`、ratio 0.55；p1 [280,37,1136,424]（上大格）＋p2 [280,462,568,347]（下左）＋p3 [849,462,568,347]（下右，空 picker）；横向分割线 val=55、底部竖向 val=50；`3 格` active、col pressed=true。点 `4` → 2×2 转置（col pressed=true、4 active）：p1 左上 [280,37,568,385] DONE、p2 右上 [849,37,568,385] OK、p3 [280,423,568,385]、p4 [849,423,568,385]（两个空 picker）；3 条分割线方向/位置正确。点 `2` → 仍 `dir=col`（方向被记住），p1/p2 保持 DONE/OK 且上下各 1136×385。
+- §1.13：真实窗口 `Browser.setWindowBounds` 调成 980×1400（viewport 956×1308、root [56,0,900,1308]）＋清 `localStorage['dsh.multiview.v1']` ＋ reload 得到全新 profile（`seeded=false`、views 0）；点侧栏图标「分屏」→ **首次就是 `dir=col`**：p1 自动绑定主视图 DONE [56,37,900,635]、p2 picker [56,673,900,635]、横向分割线 val=50、两格都显示（宽 900 ≥520、高 ≥520）；`col` pressed=true。随后点「左右排布」→ `dir=row`、`seeded=true`；reload 后 `dir=row, seeded=true`（stored 281 B），重开面板仍 `dir=row`、两格并排 450×1271 —— 显式选择与已存布局在竖屏上均**不会**被自动翻转。
+- §1.14：真实窗口 760×1400（viewport 736×1308、root [0,48,736,1260]）时：`dir=row` → 折叠为 1 个 pane + 2 个切换器 chips、无分割线；真实点「上下排布」→ `dir=col`、**两格都显示**（p1 [0,85,736,611]、p2 [0,697,736,611]、横向分割线 val=50、stripChips=0）——不再因宽 <900 折叠。窗口 520×1400（viewport 496、root 496×1260）→ col 也折叠（1 pane + 2 chips）；窗口 1100×520（viewport 1076×428 <520）→ col 折叠（1 pane + 2 chips）。
+- 快捷键 `Mod+Alt+O`：desktop-only 默认绑定；本测试台是 **web host**（插件设计：Web 端默认不绑键），派发 Ctrl+Alt+O 后方向不变（符合设计）；其命令注册与 `resolve().run()` 行为由单测覆盖（`multiview.pane.orient` 在 boot 注册清单中）。桌面壳默认键的真机按键未验（待桌面安装后人工确认）。
+- 截图（`plugin-developer\.tmp\tb\shots\`，9 张）：01 左右两格、02 上下两格（55/45）、03 三格上下、04 四格上下（2×2 转置）、05 竖屏首开默认上下、06 显式左右、07 736 宽左右折叠单格、08 736 宽上下两格、09 496 宽上下折叠单格；肉眼核对工具栏 chips 未溢出、高亮正确。
 
-真机/真浏览器验收待做：见 `docs/VERIFY-BY-HAND.md` §1.11–§1.14（发布前在隔离宿主上过一遍再点 tag）。
+**单测层**：`npm test` **121/121 通过**（新增：转置对合/翻转全部方向且只翻方向；`col` 预置是 `row` 的精确转置；`mvShapeTo` 沿用根方向、显式 axis 可覆盖；方向感知窄窗边界 900/520；方向按钮点击→立即转置、`aria-pressed`、重复点击无操作、3 格上下预置、转置两次还原同一棵树、快捷键切换；新竖屏首开默认上下、显式选左右后重开不被翻转、已存左右布局在竖屏不被翻转；700×900 上下两格不折叠、左右在 700 宽折单格、单格宽 <520 折单格、1400 宽恢复两格）。`scripts/check.mjs` 通过。
+
+真浏览器验收已按 `docs/VERIFY-BY-HAND.md` §1.11–§1.14 在 valentines 测试台 `mv105` 通过（见上）；桌面壳专属项（默认快捷键 `Mod+Alt+O` 的真机按键）待桌面安装后人工确认。未推 tag/未发布。
 
 ## 0.1.104 — 2026-12-18
 
