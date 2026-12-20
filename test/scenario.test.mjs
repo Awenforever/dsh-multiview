@@ -13,6 +13,7 @@ import {
   createHarness,
   byClass,
   byLabel,
+  collect,
   textOf,
   fakeEvent,
   leavesOf,
@@ -242,4 +243,104 @@ test('every pane retains its Session with the conversation facet, so the host as
     assert.equal(options.source, 'multiview', `pane ${id} keeps the multiview source`)
     assert.equal(options.facets?.conversation, true, `pane ${id} holds the conversation facet`)
   }
+})
+
+test('the orientation chips transpose the stage and later shapes keep the chosen direction', () => {
+  const list = makeSessions(['s1', 's2', 's3'])
+  const { stage, hook, shortcuts } = bootHost({ sessions: list })
+  const harness = createHarness()
+  hook.bind('p1', 's1')
+  hook.bind('p2', 's2')
+  const orientButtons = (tree) =>
+    collect(tree, (node) => node.type === 'button' && node.props !== undefined && node.props['data-orient'] !== undefined)
+
+  let tree = harness.render(stage, props(list))
+  let buttons = orientButtons(tree)
+  assert.equal(buttons.length, 2, 'two orientation chips live beside the shape chips')
+  assert.equal(hook.state().layout.dir, 'row', 'the shipped two-pane split starts side by side')
+  assert.equal(buttons.find((b) => b.props['data-orient'] === 'row').props['aria-pressed'], 'true')
+  assert.equal(buttons.find((b) => b.props['data-orient'] === 'col').props['aria-pressed'], 'false')
+
+  buttons.find((b) => b.props['data-orient'] === 'col').props.onClick()
+  const turned = hook.state().layout
+  assert.equal(turned.dir, 'col', 'choosing stacked transposes the stage at once')
+  assert.equal(turned.ratio, 0.5)
+  assert.deepEqual(leavesOf(turned).map((leaf) => [leaf.id, leaf.sessionId]), [['p1', 's1'], ['p2', 's2']], 'panes keep their ids and Sessions: p1 is now on top')
+  tree = harness.render(stage, props(list))
+  buttons = orientButtons(tree)
+  assert.equal(buttons.find((b) => b.props['data-orient'] === 'col').props['aria-pressed'], 'true')
+  assert.equal(buttons.find((b) => b.props['data-orient'] === 'row').props['aria-pressed'], 'false')
+
+  /* Same chip again: already in that orientation, so the tree is not rebuilt. */
+  buttons.find((b) => b.props['data-orient'] === 'col').props.onClick()
+  assert.equal(hook.state().layout, turned, 'choosing the orientation already in effect is a no-op')
+  assert.equal(hook.state().seeded, true, 'an explicit orientation choice is remembered')
+
+  /* Shape changes after turning keep the direction. */
+  hook.shape(3)
+  const three = hook.state().layout
+  assert.equal(three.dir, 'col', '3 panes built while turned stack vertically first')
+  assert.equal(three.b.dir, 'row', 'primary on top, the two others side by side below')
+  assert.deepEqual(leavesOf(three).map((leaf) => leaf.sessionId), ['s1', 's2', null], 'Sessions follow reading order')
+
+  /* Transpose is an involution on a turned 3-pane arrangement. */
+  buttons = orientButtons(harness.render(stage, props(list)))
+  buttons.find((b) => b.props['data-orient'] === 'row').props.onClick()
+  const twin = hook.state().layout
+  assert.equal(twin.dir, 'row')
+  assert.equal(twin.b.dir, 'col')
+  assert.deepEqual(leavesOf(twin).map((leaf) => leaf.id), leavesOf(three).map((leaf) => leaf.id))
+  buttons = orientButtons(harness.render(stage, props(list)))
+  buttons.find((b) => b.props['data-orient'] === 'col').props.onClick()
+  assert.deepEqual(hook.state().layout, three, 'turning back restores the exact previous tree')
+
+  /* One keyboard command toggles the same axis. */
+  const orient = shortcuts.find((entry) => entry.id === 'multiview.pane.orient')
+  assert.ok(orient !== undefined, 'the orient command is registered')
+  const handled = orient.resolve()
+  assert.equal(handled.status, 'handled', 'the orient command is live on the split panel')
+  handled.run()
+  assert.equal(hook.state().layout.dir, 'row', 'the shortcut flips the axis back')
+})
+
+test('a fresh tall stage starts stacked; a stored layout is never re-oriented', () => {
+  const list = makeSessions(['s1', 's2'])
+  const tall = bootHost({ sessions: list, stageWidth: 800, stageHeight: 1400 })
+  tall.hook.bind('p1', 's1')
+  tall.hook.bind('p2', 's2')
+  createHarness().render(tall.stage, props(list))
+  assert.equal(tall.hook.state().layout.dir, 'col', 'first open on a stage taller than wide picks top/bottom')
+  assert.deepEqual(leavesOf(tall.hook.state().layout).map((leaf) => [leaf.id, leaf.sessionId]), [['p1', 's1'], ['p2', 's2']], 'the opening Session stays in p1 on top')
+
+  /* An explicit choice outranks the tall-stage guess even before any reload. */
+  tall.hook.orient('row')
+  assert.equal(tall.hook.state().layout.dir, 'row', 'the user can turn the tall stage back to side by side')
+  createHarness().render(tall.stage, props(list))
+  assert.equal(tall.hook.state().layout.dir, 'row', 'reopening the panel does not flip the explicitly chosen orientation back')
+
+  const wide = bootHost({ sessions: list })
+  wide.hook.bind('p1', 's1')
+  wide.hook.bind('p2', 's2')
+  createHarness().render(wide.stage, props(list))
+  assert.equal(wide.hook.state().layout.dir, 'row', 'a landscape stage keeps the shipped left/right default')
+
+  const savedRow = {
+    version: 3,
+    layout: {
+      kind: 'split',
+      id: 's1',
+      dir: 'row',
+      ratio: 0.5,
+      a: { kind: 'leaf', id: 'p1', sessionId: 's1' },
+      b: { kind: 'leaf', id: 'p2', sessionId: 's2' },
+    },
+    focused: 'p1',
+    preset: 2,
+    seeded: true,
+    views: [],
+    currentViewId: null,
+  }
+  const stored = bootHost({ sessions: list, seed: savedRow, stageWidth: 800, stageHeight: 1400 })
+  createHarness().render(stored.stage, props(list))
+  assert.equal(stored.hook.state().layout.dir, 'row', 'a stored side-by-side layout is not flipped on a tall stage')
 })

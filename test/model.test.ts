@@ -11,6 +11,9 @@ import {
   mvLeafById,
   mvNeighbour,
   mvPreset,
+  mvTranspose,
+  mvLayoutAxis,
+  mvStageNarrow,
   mvReconcileTree,
   mvRemoveLeaf,
   mvResize,
@@ -70,6 +73,77 @@ test('four-pane preset is a balanced 2x2', () => {
   assert.equal(tree.a.dir, 'col')
   assert.equal(tree.b.dir, 'col')
   assert.deepEqual(bindings(tree), [['p1', null], ['p2', null], ['p3', null], ['p4', null]])
+})
+
+test('transpose is an involution that flips every split direction and nothing else', () => {
+  for (const count of [2, 3, 4]) {
+    let tree = mvPreset(count)
+    for (const leaf of mvLeaves(tree)) tree = mvWithSession(tree, leaf.id, 'session-' + leaf.id)
+    tree = mvResize(tree, 's1', 0.6)
+    const flipped = mvTranspose(tree)
+    assert.notEqual(flipped, tree)
+    assert.deepEqual(mvLeaves(flipped).map((leaf) => [leaf.id, leaf.sessionId]), mvLeaves(tree).map((leaf) => [leaf.id, leaf.sessionId]), `pane ids, order and Sessions survive for ${count}`)
+    const dirs = (node) => (node.kind === 'leaf' ? [] : [node.dir, ...dirs(node.a), ...dirs(node.b)])
+    assert.deepEqual(dirs(flipped), dirs(tree).map((dir) => (dir === 'row' ? 'col' : 'row')), `every split direction flips for ${count}`)
+    assert.equal(flipped.ratio, tree.ratio, 'root ratio is kept')
+    assert.deepEqual(mvTranspose(flipped), tree, 'transposing twice returns the original tree')
+  }
+})
+
+test('the stacked presets are the exact transposed twins of the side-by-side ones', () => {
+  const two = mvPreset(2, 'col')
+  assert.equal(two.dir, 'col')
+  assert.equal(two.ratio, 0.5)
+  assert.equal(two.kind, 'split')
+  assert.deepEqual(bindings(two), [['p1', null], ['p2', null]], 'top p1, bottom p2')
+
+  const three = mvPreset(3, 'col')
+  assert.equal(three.dir, 'col')
+  assert.equal(three.ratio, 0.55)
+  assert.equal(three.a.kind, 'leaf')
+  assert.equal(three.b.dir, 'row', 'primary on top, the other two side by side below')
+  assert.deepEqual(bindings(three), [['p1', null], ['p2', null], ['p3', null]])
+  assert.deepEqual(three, mvTranspose(mvPreset(3)))
+
+  const four = mvPreset(4, 'col')
+  assert.equal(four.dir, 'col')
+  assert.equal(four.a.dir, 'row')
+  assert.equal(four.b.dir, 'row')
+  assert.deepEqual(bindings(four), [['p1', null], ['p2', null], ['p3', null], ['p4', null]])
+  assert.deepEqual(four, mvTranspose(mvPreset(4)))
+  assert.deepEqual(mvPreset(4), mvPreset(4, 'row'), 'explicit row is the shipped default')
+})
+
+test('layout axis is the root direction, and shape changes follow it', () => {
+  assert.equal(mvLayoutAxis(mvPreset(2)), 'row')
+  assert.equal(mvLayoutAxis(mvPreset(2, 'col')), 'col')
+  assert.equal(mvLayoutAxis(null), 'row', 'unusable input falls back to the shipped default')
+
+  let turned = mvWithSession(mvPreset(2, 'col'), 'p1', 'a')
+  turned = mvWithSession(turned, 'p2', 'b')
+  const three = mvShapeTo(turned, 3)
+  assert.equal(three.dir, 'col', 'growing keeps the turned orientation')
+  assert.equal(three.b.dir, 'row')
+  assert.deepEqual(bindings(three), [['p1', 'a'], ['p2', 'b'], ['p3', null]], 'Sessions follow reading order')
+  const four = mvShapeTo(three, 4)
+  assert.equal(four.dir, 'col')
+  assert.equal(four.a.dir, 'row')
+  const back = mvShapeTo(four, 2)
+  assert.equal(back.dir, 'col')
+  assert.deepEqual(bindings(back), [['p1', 'a'], ['p2', 'b']], 'shrinking keeps the orientation and the watched Sessions')
+  const explicit = mvShapeTo(three, 2, undefined, 'row')
+  assert.equal(explicit.dir, 'row', 'an explicit axis overrides the remembered one')
+})
+
+test('narrow threshold is direction-aware', () => {
+  assert.equal(mvStageNarrow(1400, 900, 'row'), false)
+  assert.equal(mvStageNarrow(700, 900, 'row'), true, 'side-by-side panes collapse below 900px of width')
+  assert.equal(mvStageNarrow(700, 900, 'col'), false, 'stacked panes use the full width: a 700px stage still shows both')
+  assert.equal(mvStageNarrow(519, 900, 'col'), true, 'even stacked panes need the single-pane width floor')
+  assert.equal(mvStageNarrow(520, 900, 'col'), false)
+  assert.equal(mvStageNarrow(1400, 519, 'col'), true, 'short stages stay narrow in either orientation')
+  assert.equal(mvStageNarrow(1400, 520, 'col'), false)
+  assert.equal(mvStageNarrow(1400, 519, 'row'), true)
 })
 
 test('switching shape carries bound sessions in reading order', () => {

@@ -11,7 +11,7 @@ const NS = 'multiview';
 const MV_PANEL_ID = 'multiview';
 const MV_PANE_SLOT = 'multiview.pane';
 const MV_STORAGE_KEY = 'dsh.multiview.v1';
-const MV_PLUGIN_VERSION = '0.1.104';
+const MV_PLUGIN_VERSION = '0.1.105';
 const MV_ZH = {
     panel: '分屏',
     panelAttention: '{count} 格需要你处理',
@@ -43,6 +43,9 @@ const MV_ZH = {
     openMain: '在原生视图打开',
     shape: '格数',
     shapeN: '{n} 格',
+    orient: '排布方向',
+    orientRow: '左右排布',
+    orientCol: '上下排布',
     running: '运行中',
     waiting: '等待你处理',
     unread: '有新结果',
@@ -86,7 +89,8 @@ const MV_ZH = {
     shortcutAttention: '跳到下一个需要你处理的格',
     shortcutMaximize: '最大化或还原当前格',
     shortcutSwapNext: '和下一格交换位置',
-    shortcutRemove: '从分屏移除当前格'
+    shortcutRemove: '从分屏移除当前格',
+    shortcutOrient: '切换排布方向（左右 ⇄ 上下）'
 };
 const MV_EN = {
     panel: 'Split',
@@ -119,6 +123,9 @@ const MV_EN = {
     openMain: 'Open in native view',
     shape: 'Pane count',
     shapeN: '{n} panes',
+    orient: 'Split orientation',
+    orientRow: 'Side by side',
+    orientCol: 'Stacked top to bottom',
     running: 'Running',
     waiting: 'Waiting for you',
     unread: 'New result',
@@ -162,7 +169,8 @@ const MV_EN = {
     shortcutAttention: 'Jump to the pane that needs you',
     shortcutMaximize: 'Maximize or restore the current pane',
     shortcutSwapNext: 'Swap places with the next pane',
-    shortcutRemove: 'Remove the current pane from the split'
+    shortcutRemove: 'Remove the current pane from the split',
+    shortcutOrient: 'Flip split orientation (side by side ⇄ stacked)'
 };
 let PTX = null;
 let T = function translateFallback(key) {
@@ -305,12 +313,33 @@ function mvSplit(id, dir, ratio, a, b) {
         b
     };
 }
-function mvPreset(count) {
-    if (count <= 2) return mvSplit('s1', 'row', 0.5, mvLeaf('p1'), mvLeaf('p2'));
-    if (count === 3) {
-        return mvSplit('s1', 'row', 0.55, mvLeaf('p1'), mvSplit('s2', 'col', 0.5, mvLeaf('p2'), mvLeaf('p3')));
+function mvPreset(count, axis) {
+    let base;
+    if (count <= 2) base = mvSplit('s1', 'row', 0.5, mvLeaf('p1'), mvLeaf('p2'));
+    else if (count === 3) {
+        base = mvSplit('s1', 'row', 0.55, mvLeaf('p1'), mvSplit('s2', 'col', 0.5, mvLeaf('p2'), mvLeaf('p3')));
+    } else {
+        base = mvSplit('s1', 'row', 0.5, mvSplit('s2', 'col', 0.5, mvLeaf('p1'), mvLeaf('p2')), mvSplit('s3', 'col', 0.5, mvLeaf('p3'), mvLeaf('p4')));
     }
-    return mvSplit('s1', 'row', 0.5, mvSplit('s2', 'col', 0.5, mvLeaf('p1'), mvLeaf('p2')), mvSplit('s3', 'col', 0.5, mvLeaf('p3'), mvLeaf('p4')));
+    return axis === 'col' ? mvTranspose(base) : base;
+}
+function mvTranspose(node) {
+    if (node === null || node === undefined || node.kind !== 'split') return node;
+    const a = mvTranspose(node.a);
+    const b = mvTranspose(node.b);
+    return {
+        ...node,
+        dir: node.dir === 'row' ? 'col' : 'row',
+        a,
+        b
+    };
+}
+function mvLayoutAxis(node) {
+    return node !== null && node !== undefined && node.kind === 'split' && node.dir === 'col' ? 'col' : 'row';
+}
+function mvStageNarrow(width, height, axis) {
+    if (height < 520) return true;
+    return axis === 'col' ? width < 520 : width < 900;
 }
 function mvLeaves(node, out) {
     const list = out === undefined ? [] : out;
@@ -421,10 +450,11 @@ function mvDedupeViews(views) {
 function mvLeafCount(node) {
     return mvLeaves(node).length;
 }
-function mvShapeTo(node, count, focusedId) {
+function mvShapeTo(node, count, focusedId, axis) {
     const target = Math.max(2, Math.min(MV_MAX_PANES, count));
     const current = mvLeaves(node);
     if (current.length === target) return node;
+    const dir = axis === 'row' || axis === 'col' ? axis : mvLayoutAxis(node);
     const sessions = current.map((leaf)=>leaf.sessionId);
     if (target < current.length && focusedId !== undefined) {
         const index = current.findIndex((leaf)=>leaf.id === focusedId);
@@ -434,7 +464,7 @@ function mvShapeTo(node, count, focusedId) {
             sessions.unshift(watched);
         }
     }
-    const next = mvPreset(target);
+    const next = mvPreset(target, dir);
     const leaves = mvLeaves(next);
     for(let index = 0; index < leaves.length; index += 1)leaves[index].sessionId = sessions[index] ?? null;
     return next;
@@ -800,6 +830,7 @@ function mvInitialState() {
 let mvState = mvInitialState();
 const mvListeners = new Set();
 let mvSaveTimer = 0;
+let mvHydratedStored = false;
 function mvGetState() {
     return mvState;
 }
@@ -983,6 +1014,7 @@ function mvHydrate() {
     if (raw.version !== 1 && raw.version !== 2 && raw.version !== 3) return;
     const layout = mvSanitize(raw.layout);
     if (layout === null) return;
+    mvHydratedStored = true;
     const leaves = mvLeaves(layout);
     const focused = leaves.some((leaf)=>leaf.id === raw.focused) ? raw.focused : leaves[0].id;
     const views = mvEnsureViewIds(mvNormalizeViews(Array.isArray(raw.views) ? raw.views.map(mvSanitizeView).filter((view)=>view !== null) : []));
@@ -1000,6 +1032,7 @@ function mvHydrate() {
 }
 function mvReset() {
     const views = mvState.views;
+    mvHydratedStored = false;
     mvCommit(()=>({
             ...mvInitialState(),
             views,
@@ -1083,7 +1116,7 @@ function mvOpenForSession(sessionId, options) {
                 maximized: null
             };
         }
-        const layout = mvWithSession(mvPreset(2), 'p1', sessionId);
+        const layout = mvWithSession(mvPreset(2, mvLayoutAxis(current.layout)), 'p1', sessionId);
         return {
             ...current,
             layout,
@@ -1114,6 +1147,31 @@ function mvSetShape(count) {
             preset: count,
             maximized: null,
             seeded: true
+        };
+    });
+}
+function mvSetAxis(axis) {
+    if (axis !== 'row' && axis !== 'col') return;
+    mvCommit((current)=>{
+        const same = mvLayoutAxis(current.layout) === axis;
+        const layout = same ? current.layout : mvTranspose(current.layout);
+        if (layout === current.layout && current.seeded === true) return current;
+        return {
+            ...current,
+            layout,
+            seeded: true
+        };
+    });
+}
+function mvSeedStageAxis(axis) {
+    if (axis !== 'col') return;
+    mvCommit((current)=>{
+        if (mvHydratedStored) return current;
+        if (current.seeded === true) return current;
+        if (mvLayoutAxis(current.layout) !== 'row') return current;
+        return {
+            ...current,
+            layout: mvTranspose(current.layout)
         };
     });
 }
@@ -1331,7 +1389,7 @@ function mvApplyView(viewId) {
 function mvStartView() {
     mvCommit((current)=>({
             ...current,
-            layout: mvPreset(2),
+            layout: mvPreset(2, mvLayoutAxis(current.layout)),
             focused: 'p1',
             preset: 2,
             maximized: null,
@@ -1822,7 +1880,9 @@ const MV_ICON = {
     pause: 'M6 3.5v9M10 3.5v9',
     play: 'M6 3.6v8.8L12.6 8z',
     views: 'M8 2.2 13.4 5 8 7.8 2.6 5 8 2.2M2.6 8.2 8 11l5.4-2.8M2.6 11.2 8 14l5.4-2.8',
-    split: 'M1.7 1.85h12.6v12.3H1.7zM8 1.85v12.3'
+    split: 'M1.7 1.85h12.6v12.3H1.7zM8 1.85v12.3',
+    orientRow: 'M1.7 1.85h12.6v12.3H1.7zM8 1.85v12.3',
+    orientCol: 'M1.7 1.85h12.6v12.3H1.7zM1.7 8h12.6'
 };
 function mvHostTitle() {
     const base = T('title') + ' · ' + MV_PLUGIN_VERSION;
@@ -2826,7 +2886,7 @@ function MultiviewStage(props) {
     mvStatusMirror = statuses;
     const state = useMvState();
     const rootRef = React.useRef(null);
-    const [narrow, setNarrow] = React.useState(false);
+    const [stageBox, setStageBox] = React.useState(null);
     const [drag, setDrag] = React.useState({
         from: null,
         over: null
@@ -2849,6 +2909,10 @@ function MultiviewStage(props) {
             const target = mvTakeMountTarget();
             const current = target ?? snapshot.ids.find((id)=>(snapshot.byId[id]?.retainedBy?.mainView ?? 0) > 0);
             openedRef.current = true;
+            const element = rootRef.current;
+            if (element !== null && element !== undefined && element.clientWidth > 0 && element.clientHeight > 0) {
+                mvSeedStageAxis(element.clientHeight > element.clientWidth ? 'col' : 'row');
+            }
             if (typeof current === 'string') mvOpenForSession(current, {
                 focusHolder: true
             });
@@ -2886,14 +2950,20 @@ function MultiviewStage(props) {
         const element = rootRef.current;
         if (element === null || typeof ResizeObserver !== 'function') return undefined;
         let pending = false;
-        let last = null;
+        let lastW = -1;
+        let lastH = -1;
         let frame = 0;
         const measure = ()=>{
             pending = false;
-            const next = element.clientWidth < 900 || element.clientHeight < 520;
-            if (next === last) return;
-            last = next;
-            setNarrow(next);
+            const width = element.clientWidth;
+            const height = element.clientHeight;
+            if (width === lastW && height === lastH) return;
+            lastW = width;
+            lastH = height;
+            setStageBox({
+                width,
+                height
+            });
         };
         const observer = new ResizeObserver(()=>{
             if (pending) return;
@@ -2998,6 +3068,8 @@ function MultiviewStage(props) {
         }
     };
     const leaves = mvLeaves(state.layout);
+    const axis = mvLayoutAxis(state.layout);
+    const narrow = stageBox === null ? false : mvStageNarrow(stageBox.width, stageBox.height, axis);
     const maximizedLeaf = state.maximized === null ? null : mvLeafById(state.layout, state.maximized);
     const focusedLeaf = leaves.find((leaf)=>leaf.id === state.focused) ?? leaves[0];
     const visibleLeaf = maximizedLeaf === null ? focusedLeaf : maximizedLeaf;
@@ -3059,7 +3131,34 @@ function MultiviewStage(props) {
                 n: count
             }),
             onClick: ()=>mvSetShape(count)
-        }, String(count)))), state.maximized === null ? null : h('button', {
+        }, String(count)))), h('div', {
+        className: 'mv-seg',
+        role: 'group',
+        'aria-label': T('orient')
+    }, [
+        {
+            axis: 'row',
+            labelKey: 'orientRow',
+            icon: MV_ICON.orientRow
+        },
+        {
+            axis: 'col',
+            labelKey: 'orientCol',
+            icon: MV_ICON.orientCol
+        }
+    ].map((item)=>h('button', {
+            key: 'orient-' + item.axis,
+            type: 'button',
+            className: 'mv-chip',
+            'data-orient': item.axis,
+            'data-active': axis === item.axis ? 'true' : 'false',
+            'aria-pressed': axis === item.axis ? 'true' : 'false',
+            title: T(item.labelKey),
+            'aria-label': T(item.labelKey),
+            onClick: ()=>mvSetAxis(item.axis)
+        }, h(MvGlyph, {
+            path: item.icon
+        })))), state.maximized === null ? null : h('button', {
         type: 'button',
         className: 'mv-chip',
         'data-active': 'true',
@@ -3295,6 +3394,14 @@ function apply(ctx) {
             mvRemovePane(mvGetState().focused);
         }
     });
+    mvRegisterShortcut(ctx, {
+        id: 'multiview.pane.orient',
+        labelKey: 'shortcutOrient',
+        code: 'KeyO',
+        run: ()=>{
+            mvSetAxis(mvLayoutAxis(mvGetState().layout) === 'row' ? 'col' : 'row');
+        }
+    });
     const host = typeof window === 'undefined' ? '' : window.location.hostname;
     if (host === '127.0.0.1' || host === 'localhost') {
         window.__mvDebug = {
@@ -3305,6 +3412,8 @@ function apply(ctx) {
             focusComposer: (sessionId)=>mvFocusComposer(sessionId),
             state: ()=>mvGetState(),
             shape: (count)=>mvSetShape(count),
+            axis: ()=>mvLayoutAxis(mvGetState().layout),
+            orient: (axis)=>mvSetAxis(axis),
             bind: (leafId, sessionId)=>mvBind(leafId, sessionId),
             maximize: (leafId)=>mvToggleMaximize(leafId),
             restore: ()=>mvRestore(),

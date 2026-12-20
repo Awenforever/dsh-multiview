@@ -39,20 +39,73 @@ export function mvSplit(id: string, dir: 'row' | 'col', ratio: number, a: any, b
 /**
  * Build one of the three presets.
  * @param count - 2, 3 or 4 panes.
+ * @param axis - `'row'` (side by side, the default) or `'col'` (the transposed twin: stacked).
  * @returns the preset tree with empty panes.
  */
-export function mvPreset(count: number): any {
-  if (count <= 2) return mvSplit('s1', 'row', 0.5, mvLeaf('p1'), mvLeaf('p2'))
-  if (count === 3) {
-    return mvSplit('s1', 'row', 0.55, mvLeaf('p1'), mvSplit('s2', 'col', 0.5, mvLeaf('p2'), mvLeaf('p3')))
+export function mvPreset(count: number, axis?: 'row' | 'col'): any {
+  let base: any
+  if (count <= 2) base = mvSplit('s1', 'row', 0.5, mvLeaf('p1'), mvLeaf('p2'))
+  else if (count === 3) {
+    base = mvSplit('s1', 'row', 0.55, mvLeaf('p1'), mvSplit('s2', 'col', 0.5, mvLeaf('p2'), mvLeaf('p3')))
+  } else {
+    base = mvSplit(
+      's1',
+      'row',
+      0.5,
+      mvSplit('s2', 'col', 0.5, mvLeaf('p1'), mvLeaf('p2')),
+      mvSplit('s3', 'col', 0.5, mvLeaf('p3'), mvLeaf('p4')),
+    )
   }
-  return mvSplit(
-    's1',
-    'row',
-    0.5,
-    mvSplit('s2', 'col', 0.5, mvLeaf('p1'), mvLeaf('p2')),
-    mvSplit('s3', 'col', 0.5, mvLeaf('p3'), mvLeaf('p4')),
-  )
+  return axis === 'col' ? mvTranspose(base) : base
+}
+
+/**
+ * The orthogonal twin of a layout: every row split becomes a column split and back.
+ *
+ * Pane ids, Sessions, reading order and every ratio are preserved; the result is the
+ * arrangement seen rotated by 90° in the abstract (side by side ⇄ stacked). Applying it
+ * twice returns the original tree, so it doubles as its own undo and never touches
+ * stored data beyond the edited layout.
+ * @param node - a split tree (or leaf).
+ * @returns the transposed tree.
+ */
+export function mvTranspose(node: any): any {
+  if (node === null || node === undefined || node.kind !== 'split') return node
+  const a = mvTranspose(node.a)
+  const b = mvTranspose(node.b)
+  return { ...node, dir: node.dir === 'row' ? 'col' : 'row', a, b }
+}
+
+/**
+ * The orientation a layout currently presents: the direction of its root split.
+ *
+ * This is also the remembered preference for shapes built afterwards: a user who turned
+ * the stage to top/bottom keeps getting top/bottom from the 2/3/4 buttons without any
+ * extra persisted field. A tree is always a split at the root (the product minimum is two
+ * panes), so the fallback only covers malformed input.
+ * @param node - a split tree (or anything else).
+ * @returns `'row'` (side by side) or `'col'` (stacked).
+ */
+export function mvLayoutAxis(node: any): 'row' | 'col' {
+  return node !== null && node !== undefined && node.kind === 'split' && node.dir === 'col' ? 'col' : 'row'
+}
+
+/**
+ * Whether the stage is too tight to show the whole split, given its orientation.
+ *
+ * A `row` layout divides the width, so the width floor is the wide one (900px); a
+ * `col` layout gives every pane the whole stage width and only spends height, so the
+ * width floor drops to the single-pane minimum (520px, the same floor height has always
+ * had). Without this, a portrait monitor whose stage is ~800px wide would collapse to one
+ * pane before a top/bottom split could be shown at all.
+ * @param width - stage width in CSS pixels.
+ * @param height - stage height in CSS pixels.
+ * @param axis - the layout's orientation.
+ * @returns true when only the focused pane should be rendered.
+ */
+export function mvStageNarrow(width: number, height: number, axis: 'row' | 'col'): boolean {
+  if (height < 520) return true
+  return axis === 'col' ? width < 520 : width < 900
 }
 
 /** Panes in reading order (top-to-bottom inside a column, left-to-right inside a row). */
@@ -306,10 +359,11 @@ export function mvLeafCount(node: any): number {
  * @param focusedId - the pane the user is on, when known.
  * @returns the new preset tree, or `node` when the count is unchanged.
  */
-export function mvShapeTo(node: any, count: number, focusedId?: string): any {
+export function mvShapeTo(node: any, count: number, focusedId?: string, axis?: 'row' | 'col'): any {
   const target = Math.max(2, Math.min(MV_MAX_PANES, count))
   const current = mvLeaves(node)
   if (current.length === target) return node
+  const dir = axis === 'row' || axis === 'col' ? axis : mvLayoutAxis(node)
   const sessions: (string | null)[] = current.map((leaf) => leaf.sessionId)
   if (target < current.length && focusedId !== undefined) {
     const index = current.findIndex((leaf) => leaf.id === focusedId)
@@ -320,7 +374,7 @@ export function mvShapeTo(node: any, count: number, focusedId?: string): any {
       sessions.unshift(watched)
     }
   }
-  const next = mvPreset(target)
+  const next = mvPreset(target, dir)
   const leaves = mvLeaves(next)
   for (let index = 0; index < leaves.length; index += 1) leaves[index].sessionId = sessions[index] ?? null
   return next

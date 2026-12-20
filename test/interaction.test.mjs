@@ -641,3 +641,44 @@ test('a failed update check schedules a retry instead of going quiet for a day',
   assert.ok(retryIn <= 60 * 60 * 1000 + 5000, `the retry is the one-hour backoff, not a day (got ${retryIn} ms)`)
   assert.ok(retryIn >= 59 * 60 * 1000, 'and it is not sooner than the backoff')
 })
+
+test('a tall fresh stage opens stacked and the narrow threshold follows the orientation', async () => {
+  const list = makeSessions(['s1', 's2'])
+  const { stage, hook, resize } = bootHost({ sessions: list, stageWidth: 800, stageHeight: 1400 })
+  const harness = createHarness()
+  const props = {
+    renderSlot: () => null,
+    SessionProvider: ({ children }) => children,
+    useSessions: (selector) => selector(list),
+    useSessionStatus: (selector) => selector(new Map()),
+  }
+  hook.bind('p1', 's1')
+  hook.bind('p2', 's2')
+
+  /* The observer commits the measured box on the next frame. */
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+  let tree = harness.render(stage, props)
+  resize({ width: 800, height: 1400 })
+  await settle()
+  tree = harness.render(stage, props)
+  assert.equal(hook.state().layout.dir, 'col', 'a fresh profile on a tall stage opens stacked')
+  assert.equal(byClass(tree, 'mv-pane').length, 2, '800px of width is enough for a stacked split (the row rule would have collapsed it)')
+
+  /* Turned back to side by side at the same size: now it is narrow. */
+  hook.orient('row')
+  tree = harness.render(stage, props)
+  assert.equal(byClass(tree, 'mv-pane').length, 1, 'side-by-side panes at 800px collapse to one')
+
+  /* Stacked again, but below the single-pane width floor: narrow as well. */
+  hook.orient('col')
+  resize({ width: 480, height: 900 })
+  await settle()
+  tree = harness.render(stage, props)
+  assert.equal(byClass(tree, 'mv-pane').length, 1, 'stacked panes still need 520px of width')
+
+  /* Wide again: every pane is back. */
+  resize({ width: 1400, height: 900 })
+  await settle()
+  tree = harness.render(stage, props)
+  assert.equal(byClass(tree, 'mv-pane').length, 2, 'the split returns when the stage is wide again')
+})

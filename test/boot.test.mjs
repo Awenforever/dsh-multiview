@@ -245,6 +245,7 @@ test('the client bundle boots, installs its slots and renders the stage', () => 
       'multiview.pane.focusNext',
       'multiview.pane.focusPrev',
       'multiview.pane.maximize',
+      'multiview.pane.orient',
       'multiview.pane.remove',
       'multiview.pane.swapNext',
     ],

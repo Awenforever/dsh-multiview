@@ -181,6 +181,9 @@ const MV_ICON = {
   play: 'M6 3.6v8.8L12.6 8z',
   views: 'M8 2.2 13.4 5 8 7.8 2.6 5 8 2.2M2.6 8.2 8 11l5.4-2.8M2.6 11.2 8 14l5.4-2.8',
   split: 'M1.7 1.85h12.6v12.3H1.7zM8 1.85v12.3',
+  /* Orientation chips: the same frame cut vertically (side by side) or horizontally (stacked). */
+  orientRow: 'M1.7 1.85h12.6v12.3H1.7zM8 1.85v12.3',
+  orientCol: 'M1.7 1.85h12.6v12.3H1.7zM1.7 8h12.6',
 }
 
 /**

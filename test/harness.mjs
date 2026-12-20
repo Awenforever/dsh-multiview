@@ -57,6 +57,9 @@ function idFor(type) {
 
 /* Set by expand()/renderOnce() so hooks know which instance is rendering. */
 let currentKey = 'root'
+/* The stage element every fake ref resolves to. `bootHost` seeds it from `stageWidth` /
+   `stageHeight` so a test can mount the stage already tall (or already narrow). */
+let stageFrame = { width: 1400, height: 900 }
 
 export function createHarness() {
   const slots = { state: new Map(), refs: new Map() }
@@ -215,8 +218,8 @@ export function expand(node, depth = 0, path = 'r') {
   if (ref !== null && typeof ref === 'object' && 'current' in ref) {
     if (ref.current === null) {
       const element = {
-        clientWidth: 1400,
-        clientHeight: 900,
+        clientWidth: stageFrame.width,
+        clientHeight: stageFrame.height,
         style: {},
         addEventListener() {},
         removeEventListener() {},
@@ -288,6 +291,7 @@ export function makeSessions(ids = SESSION_IDS) {
 export function bootHost(options = {}) {
   const list = options.sessions ?? makeSessions()
   const archived = options.archived ?? []
+  stageFrame = { width: options.stageWidth ?? 1400, height: options.stageHeight ?? 900 }
   const store = {}
   const localStorage = {
     getItem: (key) => (key in store ? store[key] : null),

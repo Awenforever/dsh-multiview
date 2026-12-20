@@ -1073,7 +1073,10 @@ function MultiviewStage(props) {
   mvStatusMirror = statuses
   const state = useMvState()
   const rootRef = React.useRef(null)
-  const [narrow, setNarrow] = React.useState(false)
+  /* Measured stage box. `narrow` is derived from it and the layout's orientation on every
+     render, so turning the split re-evaluates the threshold immediately without waiting
+     for another resize. */
+  const [stageBox, setStageBox] = React.useState(null)
   const [drag, setDrag] = React.useState({ from: null, over: null })
   const dragRef = React.useRef({ from: null, over: null, startX: 0, startY: 0, active: false })
 
@@ -1091,6 +1094,12 @@ function MultiviewStage(props) {
       const target = mvTakeMountTarget()
       const current = target ?? snapshot.ids.find((id) => ((snapshot.byId[id]?.retainedBy?.mainView ?? 0) as number) > 0)
       openedRef.current = true
+      /* Brand-new profile: let the stage's own shape pick the opening orientation (a tall
+         stage starts stacked). Stored layouts and later resizes are never flipped here. */
+      const element = rootRef.current
+      if (element !== null && element !== undefined && element.clientWidth > 0 && element.clientHeight > 0) {
+        mvSeedStageAxis(element.clientHeight > element.clientWidth ? 'col' : 'row')
+      }
       /* Either way this is "show me that conversation": land on its pane, including when the
          stage was already on screen and its view had just been captured by reconcile. */
       if (typeof current === 'string') mvOpenForSession(current, { focusHolder: true })
@@ -1137,14 +1146,17 @@ function MultiviewStage(props) {
     /* Starts as "unknown" on purpose: the component mounts assuming a wide stage, so a
        stage that is already narrow when it appears must still get its first correction
        (seeding this from the measurement would make that first correction a no-op). */
-    let last = null
+    let lastW = -1
+    let lastH = -1
     let frame = 0
     const measure = () => {
       pending = false
-      const next = element.clientWidth < 900 || element.clientHeight < 520
-      if (next === last) return
-      last = next
-      setNarrow(next)
+      const width = element.clientWidth
+      const height = element.clientHeight
+      if (width === lastW && height === lastH) return
+      lastW = width
+      lastH = height
+      setStageBox({ width, height })
     }
     const observer = new ResizeObserver(() => {
       if (pending) return
@@ -1233,6 +1245,8 @@ function MultiviewStage(props) {
   }
 
   const leaves = mvLeaves(state.layout)
+  const axis = mvLayoutAxis(state.layout)
+  const narrow = stageBox === null ? false : mvStageNarrow(stageBox.width, stageBox.height, axis)
   const maximizedLeaf = state.maximized === null ? null : mvLeafById(state.layout, state.maximized)
   const focusedLeaf = leaves.find((leaf) => leaf.id === state.focused) ?? leaves[0]
   const visibleLeaf = maximizedLeaf === null ? focusedLeaf : maximizedLeaf
@@ -1302,6 +1316,32 @@ function MultiviewStage(props) {
               onClick: () => mvSetShape(count),
             },
             String(count),
+          ),
+        ),
+      ),
+      /* Orientation: the orthogonal twin of the shape above. Choosing either one transposes
+         the stage at once and becomes the direction the 2/3/4 chips build from here on. */
+      h(
+        'div',
+        { className: 'mv-seg', role: 'group', 'aria-label': T('orient') },
+        [
+          { axis: 'row', labelKey: 'orientRow', icon: MV_ICON.orientRow },
+          { axis: 'col', labelKey: 'orientCol', icon: MV_ICON.orientCol },
+        ].map((item) =>
+          h(
+            'button',
+            {
+              key: 'orient-' + item.axis,
+              type: 'button',
+              className: 'mv-chip',
+              'data-orient': item.axis,
+              'data-active': axis === item.axis ? 'true' : 'false',
+              'aria-pressed': axis === item.axis ? 'true' : 'false',
+              title: T(item.labelKey),
+              'aria-label': T(item.labelKey),
+              onClick: () => mvSetAxis(item.axis),
+            },
+            h(MvGlyph, { path: item.icon }),
           ),
         ),
       ),

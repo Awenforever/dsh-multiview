@@ -277,6 +277,14 @@ function apply(ctx) {
       mvRemovePane(mvGetState().focused)
     },
   })
+  mvRegisterShortcut(ctx, {
+    id: 'multiview.pane.orient',
+    labelKey: 'shortcutOrient',
+    code: 'KeyO',
+    run: () => {
+      mvSetAxis(mvLayoutAxis(mvGetState().layout) === 'row' ? 'col' : 'row')
+    },
+  })
 
   /**
    * Loopback-only inspection hook for the CDP smoke runs: it exposes the same
@@ -293,6 +301,8 @@ function apply(ctx) {
       focusComposer: (sessionId) => mvFocusComposer(sessionId),
       state: () => mvGetState(),
       shape: (count) => mvSetShape(count),
+      axis: () => mvLayoutAxis(mvGetState().layout),
+      orient: (axis) => mvSetAxis(axis),
       bind: (leafId, sessionId) => mvBind(leafId, sessionId),
       maximize: (leafId) => mvToggleMaximize(leafId),
       restore: () => mvRestore(),

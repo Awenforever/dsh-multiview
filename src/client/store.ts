@@ -22,6 +22,10 @@ function mvInitialState(): any {
 let mvState = mvInitialState()
 const mvListeners = new Set<() => void>()
 let mvSaveTimer = 0
+/* Whether this page loaded a stored stage. A fresh profile is the only one whose opening
+   orientation may be guessed from the stage's shape; a stored layout is never re-oriented
+   behind the user's back. */
+let mvHydratedStored = false
 
 /** Current snapshot; stable reference between mutations. */
 function mvGetState(): any {
@@ -272,6 +276,7 @@ function mvHydrate(): void {
   if (raw.version !== 1 && raw.version !== 2 && raw.version !== 3) return
   const layout = mvSanitize(raw.layout)
   if (layout === null) return
+  mvHydratedStored = true
   const leaves = mvLeaves(layout)
   const focused = leaves.some((leaf) => leaf.id === raw.focused) ? raw.focused : leaves[0].id
   const views = mvEnsureViewIds(
@@ -301,6 +306,7 @@ function mvHydrate(): void {
 /** Forget the saved stage and start from the two-pane preset, keeping the views. */
 function mvReset(): void {
   const views = mvState.views
+  mvHydratedStored = false
   mvCommit(() => ({ ...mvInitialState(), views, currentViewId: null }))
   try {
     window.localStorage.removeItem(MV_STORAGE_KEY)
@@ -412,7 +418,8 @@ function mvOpenForSession(sessionId: string | null, options?: { focusHolder?: bo
       return { ...current, focused: holder.id, maximized: null }
       /* Note: this branch already lands on the holder, which is what an explicit click wants. */
     }
-    const layout = mvWithSession(mvPreset(2), 'p1', sessionId)
+    /* A new split follows the orientation already on stage (the remembered axis). */
+    const layout = mvWithSession(mvPreset(2, mvLayoutAxis(current.layout)), 'p1', sessionId)
     return { ...current, layout, currentViewId: null, focused: 'p1', preset: 2, maximized: null }
   })
 }
@@ -429,11 +436,51 @@ function mvViewOwner(sessionId: string, views: any[], currentViewId: string | nu
 /** Switch to a preset pane count, carrying bound Sessions in reading order. */
 function mvSetShape(count: number): void {
   mvCommit((current) => {
+    /* `mvShapeTo` reads the axis from the current root split, so a turned stage stays turned. */
     const layout = mvShapeTo(current.layout, count, current.focused)
     if (layout === current.layout) return current
     const leaves = mvLeaves(layout)
     const focused = leaves.some((leaf) => leaf.id === current.focused) ? current.focused : leaves[0].id
     return { ...current, layout, focused, preset: count, maximized: null, seeded: true }
+  })
+}
+
+/**
+ * Choose the split orientation. Switching transposes the stage immediately and the new root
+ * direction becomes the preference every preset built afterwards follows.
+ *
+ * Transposition is its own inverse: applying the other orientation returns the previous
+ * tree (ids, Sessions and ratios intact). Choosing the orientation already in effect is a
+ * no-op rather than a re-layout, so a saved split is never rewritten by a redundant click.
+ * @param axis - `'row'` (side by side) or `'col'` (stacked).
+ */
+function mvSetAxis(axis: 'row' | 'col'): void {
+  if (axis !== 'row' && axis !== 'col') return
+  mvCommit((current) => {
+    const same = mvLayoutAxis(current.layout) === axis
+    const layout = same ? current.layout : mvTranspose(current.layout)
+    if (layout === current.layout && current.seeded === true) return current
+    /* An explicit choice (even picking the orientation already shown) outranks the guess a
+       fresh tall stage made, so closing and reopening the panel never undoes it. */
+    return { ...current, layout, seeded: true }
+  })
+}
+
+/**
+ * First-open default for a profile with no stored stage: a stage taller than it is wide
+ * starts stacked (top/bottom), anything else keeps the shipped side-by-side default.
+ *
+ * Only the opening guess is automatic. Once the user picks an orientation (or a layout has
+ * been stored), resizing the window never flips a split; the tree on stage is the truth.
+ * @param axis - orientation suggested by the measured stage.
+ */
+function mvSeedStageAxis(axis: 'row' | 'col'): void {
+  if (axis !== 'col') return
+  mvCommit((current) => {
+    if (mvHydratedStored) return current
+    if (current.seeded === true) return current
+    if (mvLayoutAxis(current.layout) !== 'row') return current
+    return { ...current, layout: mvTranspose(current.layout) }
   })
 }
 
@@ -734,7 +781,7 @@ function mvApplyView(viewId: string): void {
 function mvStartView(): void {
   mvCommit((current) => ({
     ...current,
-    layout: mvPreset(2),
+    layout: mvPreset(2, mvLayoutAxis(current.layout)),
     focused: 'p1',
     preset: 2,
     maximized: null,

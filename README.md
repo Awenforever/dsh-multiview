@@ -28,6 +28,7 @@ A "Split" icon appears in the left panel list; click it to turn the central colu
 |---|---|
 | Open / close | The "Split" icon in the sidebar panel list |
 | 2 / 3 / 4 panes | The `2` `3` `4` chips in the stage bar |
+| Switch orientation (side by side ⇄ stacked) | The two orientation chips right of `2` `3` `4`: **side by side** / **stacked**. One click transposes the stage at once: 2 panes become equal top/bottom, 3 panes become one large pane on top + two side by side below, 4 panes are the transposed 2×2; Sessions, reading order and dragged ratios are kept. Later `2`/`3`/`4` clicks build from the current direction, and clicking back restores the exact previous tree (transpose twice = identity) |
 | Resize | Drag the divider between panes |
 | Swap two panes | Drag a pane **title** onto another pane, or `Mod+Alt+S` to swap with the next one |
 | Maximize / restore | The ⤢ button in the pane header; the stage bar shows "Restore" |
@@ -50,10 +51,13 @@ Shortcuts (module defaults; rebind in **Settings → Shortcuts**):
 | Swap places with the next pane | `Mod+Alt+S` |
 | Maximize or restore the focused pane | `Mod+Alt+M` |
 | Remove the focused pane from the split | `Mod+Alt+W` |
+| Flip split orientation (side by side ⇄ stacked) | `Mod+Alt+O` |
 
 The divider itself is a focusable separator: `←`/`→` (or `↑`/`↓` on a stacked split) move it by 2 %,
 `Shift` takes 5 % steps, and `Home` / `Enter` / `Space` restore an even split.
 
+> Tall screens: a brand-new profile whose stage is taller than wide opens stacked on first use. Once you pick an orientation explicitly (or a layout has been saved), resizing the window or reopening the panel never flips it. Orientation lives in the layout tree itself — no extra stored field.
+>
 > The browser (Web) shell gets **no default bindings**: DSH's shortcut layer accepts a very narrow set of web/Linux combinations, and forcing one fails at boot with "reserved". Desktop defaults work; bind them manually on Web.
 
 ### Corners worth knowing
@@ -112,7 +116,7 @@ Long frames are not this plugin's work. A 3-minute run with two panes streaming 
 
 Over the same 3 minutes: 0 uncaught errors, JS heap 53MB → peak 85MB → 42MB (reclaimed, no unbounded growth), and both panes kept streaming to completion.
 
-Transcripts are virtualized per turn by DSH itself, so a pane costs roughly one active turn plus one editor instance. Below 900px wide or 520px tall the stage degrades to a single pane plus a pane switcher (which shows each pane's status); the layout tree is preserved.
+Transcripts are virtualized per turn by DSH itself, so a pane costs roughly one active turn plus one editor instance. A stage that gets too tight degrades to a single pane plus a pane switcher (which shows each pane's status); the layout tree is preserved. Side-by-side layouts need at least 900px of width and 520px of height; stacked layouts do not split the width, so they only need 520px of width (the single-pane floor) and 520px of height — a 700×900 portrait stage still shows both stacked panes.
 
 ## Development
 
