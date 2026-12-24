@@ -1487,11 +1487,11 @@ test('the toolbar tooltip names the build and appends the unverified note only o
     const base = titleFor(undefined)
     assert.ok(typeof base === 'string' && base.includes(' · '), 'the tooltip names the running build: ' + base)
     /* Hosts the bundle has actually run on stay quiet (README "Status and support"). */
-    for (const version of ['0.2.1-rc.5', '0.2.1', '0.2.2-rc.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4']) {
+    for (const version of ['0.2.1-rc.5', '0.2.1', '0.2.2-rc.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4', '0.3.0-rc.5']) {
       assert.equal(titleFor(version), base, version + ' is a verified host, so its tooltip must not carry the unverified note')
     }
     /* Anything not on that list — including later 0.3 rcs and plain 0.3.0 — has to say so. */
-    for (const version of ['0.2.0', '0.2.3-rc.1', '0.3.0-rc.0', '0.3.0-rc.5', '0.3.0-rc.10', '0.3.0-rc.4.1', '0.3.0', '0.3.1', '0.4.0-rc.1']) {
+    for (const version of ['0.2.0', '0.2.3-rc.1', '0.3.0-rc.0', '0.3.0-rc.6', '0.3.0-rc.10', '0.3.0-rc.4.1', '0.3.0', '0.3.1', '0.4.0-rc.1']) {
       const title = titleFor(version)
       assert.notEqual(title, base, version + ' has not been verified; the tooltip must say so')
       /* The locale face is not bound in this fake host, so the note renders as its key here; the real

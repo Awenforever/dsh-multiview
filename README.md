@@ -160,8 +160,8 @@ referrer). Installs still go through the market. `scripts/check.mjs` enforces th
 `>=0.2.1-rc.5 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0`:
 each prerelease line is named explicitly, because semver only lets a prerelease match a comparator on
 its own `major.minor.patch` tuple. Builds are verified against `0.2.1-rc.5`, `0.2.2-rc.1`,
-`0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3` and `0.3.0-rc.4`: 2/3/4 panes, maximize/restore, in-pane
-streaming, `ask_user_question` and approval rejection on rc.1–rc.4. On rc.4 with `dsh-multiview`
+`0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4` and `0.3.0-rc.5`: 2/3/4 panes,
+maximize/restore, in-pane streaming, `ask_user_question` and approval rejection on rc.1–rc.4. On rc.4 with `dsh-multiview`
 0.1.103 (configured web profiles): in-pane streaming replied `OK` in 17 s; the `ask_user_question`
 card was answered and the model recapped 「你选了午餐 A。」; an approval card for a
 `danger-full-access` escalation was rejected and the model reported the denial without retrying;
@@ -170,8 +170,18 @@ load, self-check, 2/3/4 panes, maximize/restore, divider drag and persisted layo
 0.1.104 (isolated web host, four bound Sessions): every pane renders its own transcript — the fix
 retains each pane's Session with the host's `conversation` facet, so Sessions never opened in the
 main view hydrate too (4 panes with 16/22/5/5 chat-flow rows; rebind and clear-then-bind checked).
+On rc.5 with 0.1.106 (valentines testbench `mv106r5`, isolated web host, headless Edge, served
+bundle 200 with `0.1.106`): two panes bound to two real Sessions both rendered their transcripts,
+divider drag moved 50→55, 「上下排布」 switched to stacked while keeping the ratio, 3 panes became
+one large top pane plus two below, 4 panes became the transposed 2×2 grid, clicking 2 again stayed
+stacked, maximize/restore, the layout survived a reload (806 B stored) and the 760×1400 narrow
+window folded correctly. console errors/warnings/exceptions were 0. The one rc.5 mismatch was the
+tooltip's verified-host list, which still said 「DSH 0.3.0-rc.5 尚未验证」 — fixed in 0.1.107. In-pane
+real-model streaming was not re-run on rc.5 because that host could not reach the model endpoint
+(TCP connect timeout, the same network limitation recorded for rc.2); rc.5 has no breaking API
+change over rc.4 (only optional pwsh `description` and the foreground-timeout status display).
 The toolbar
-tooltip stays silent on the `0.2.1.x` and `0.2.2.x` lines and on `0.3.0-rc.1`–`0.3.0-rc.4`; any
+tooltip stays silent on the `0.2.1.x` and `0.2.2.x` lines and on `0.3.0-rc.1`–`0.3.0-rc.5`; any
 other host appends 「DSH x.y.z 尚未验证」 until it is verified and added to that list.
 
 - Bugs and feature requests: [issues](https://github.com/Awenforever/dsh-multiview/issues) (templates ask for the two things that matter — plugin version and host version).

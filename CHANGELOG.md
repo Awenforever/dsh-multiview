@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.1.107 — 2026-12-24
+
+### 修复：DSH 0.3.0-rc.5 上顶栏提示仍写「尚未验证」
+
+`mvHostVerified` 的 0.3 线清单停在 `0.3.0-rc.1`–`0.3.0-rc.4`，所以在 DSH **0.3.0-rc.5** 上悬停顶栏会多出一段「DSH 0.3.0-rc.5 尚未验证」。DSH 0.3.0-rc.5（2026-12-23 发布，GitHub `dsh-v0.3.0-rc.5`）相对 rc.4 只有两处体验改动：pwsh 工具支持省略 `description`、前台命令超时转后台的状态显示，**无破坏性 API 变更**。本版把 `0.3.0-rc.5` 加入已验证宿主清单；`engines.dsh` 不变（`>=0.3.0-rc.1 <0.4.0-0` 已覆盖 rc.5，无需改动）。`test/boot.test.mjs` 的已验证列表加入 `0.3.0-rc.5`，未验证示例改为 `0.3.0-rc.6`。
+
+### 验证：DSH 0.3.0-rc.5（真机 · valentines 测试台 `mv106r5`）
+
+在 `valentines`（100.72.133.88，DSH Desktop/运行时 0.3.0-rc.5）的持久测试台上新建隔离实例 `mv106r5`：`bench.ps1 new mv106r5 -Plugins file:C:/Users/king_/dsh-ops/packs/rc5/dsh-multiview-0.1.106.tgz`（用 **0.1.106 的已发布包**做兼容性验证；该 tgz 286,674 B，sha512 `Q4aQn7Jq…`、shasum `2773640204…` 与 npm `dsh-multiview@0.1.106` 的 integrity/shasum 一致），`bench.ps1 start mv106r5 -Edge`（host 43500 + headless Edge CDP 9350，1416×808）：
+
+- **boot**：`__DSH_BOOT__.release = {version:"0.3.0-rc.5", commit:"2166715"}`，`boot.rev = dc27412611a9`（98 entries）；`dsh-multiview` entry rev `f7c7c33803ec`；页面内只读 fetch served `client.js` → **200**、135,686 字符，含 `MV_PLUGIN_VERSION = '0.1.106'`、`code: 'KeyL'`、`multiview.pane.orient`、`data-orient`、`mvTranspose`、`facets`；`__mvDebug.version = "0.1.106"`；侧栏「分屏」入口在（aria-label `分屏`）。
+- **绑定与渲染**：真实鼠标点侧栏「分屏」→ `mvRoots=1`、2 格（p1 绑当前会话「回复：OK」，p2 picker 列出 2 个会话）；在 picker 里真实点「只回复 OK 两个字符…」→ 两格都绑定且 `phase=active`：p1 文本 87 字 / flow 4 / nodeSlots 6，p2 285 字 / flow 6 / nodeSlots 8。
+- **拖拽**：真实拖动竖向分割线 848→905 → `aria-valuenow 50→55`、ratio `0.550176`、p1 宽 624 / p2 宽 511。
+- **方向与格数**：真实点「上下排布」→ `dir=col`、ratio 保持 `0.550176`、`seeded=true`，p1 [280,37,1136,424] 在上 / p2 [280,462,1136,346] 在下，分割线 `dir=col aria-orientation=horizontal aria-valuenow=55`；点 `3` → col、ratio 0.55，上 1 大（p1 [280,37,1136,424]）+ 下 2 并排（p2 [280,462,568,347]、p3 picker [849,462,568,347]）；点 `4` → col 2×2 转置（p1 左上、p2 右上、p3/p4 空 picker，3 条分割线方向正确）；点 `2` → 仍 `dir=col`、上下各 1136×385。
+- **最大化/还原**：点 p1 格头「最大化」→ 1 格 [280,37,1136,771]、无分割线；点「还原」→ 回 2 格 col。
+- **切回左右**：点「左右排布」→ `dir=row`，两格并排 [280,37,568,771] / [849,37,568,771]，vertical val50。
+- **持久化**：`localStorage['dsh.multiview.v1']` 806 B（version 3、dir row、两格会话 id）；`Page.reload` 后水合同一状态（preset 2、row、seeded true），再点侧栏「分屏」→ 两格恢复、正文仍在（87 / 285 字）。
+- **窄窗**：`Browser.setWindowBounds` 760×1400（viewport 736×1308）→ row 折成 1 格 + 切换条；真实点「上下排布」→ `dir=col` 两格都显示（p1 [0,85,736,611]、p2 [0,697,736,611]、横向 val50）；恢复 1440×900 后两格上下各 1136×385。
+- **console**：每次驱动连接（Runtime.enable 回放 + 实时）**exception 0、error/warning 0**（含 reload 后）；没有 `default binding rejected … orient`。
+- **发现的唯一不兼容表现**：顶栏 `.mv-bar-title` 的 `title` = `分屏 · 0.1.106 · DSH 0.3.0-rc.5 尚未验证` —— 功能全部正常，只是 0.1.106 的 `mvHostVerified` 仍把 rc.5 当未验证宿主（本版修复）。
+
+**未重跑的一项**：rc.5 上格内真实模型流式本轮未完成——`valentines` 到 `api.llm.ustc.edu.cn:443` TCP 超时（会话内显示「正在重试模型请求（5/5）… Connect Timeout Error (UND_ERR_CONNECT_TIMEOUT)」），这是 E51 已记录的该机网络限制，非插件问题；rc.5 相对 rc.4 无破坏性 API 变更，本次两格均正常水合并渲染真实会话正文（含「已停止/处理失败」状态卡与 composer）。对话层（格内流式、`ask_user_question`、审批拒绝）此前在 rc.1–rc.4 验过。
+
+**单测层**：`npm test` **121/121 通过**（在既有 tooltip 测试里把 `0.3.0-rc.5` 移入已验证集合并新增 `0.3.0-rc.6` 作为未验证后续 rc）；`scripts/check.mjs` exit 0。
+
 ## 0.1.106 — 2026-12-20
 
 ### 修复：`multiview.pane.orient` 的默认键与宿主 `workspace.openLocal` 冲突（`Mod+Alt+O` → `Mod+Alt+L`）

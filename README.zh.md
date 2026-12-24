@@ -153,12 +153,12 @@ factory（`variant:'embedded'`）+ `sessions.retain` + `shortcuts` + `locale`。
 `engines.dsh` 接受
 `>=0.2.1-rc.5 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0`：
 每条预发布线都要显式点名，因为 semver 只让预发布版本匹配到「同一 major.minor.patch 元组上带预发布」的比较器。
-构建在 `0.2.1-rc.5`、`0.2.2-rc.1`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3` 与 `0.3.0-rc.4` 上验证过：
+构建在 `0.2.1-rc.5`、`0.2.2-rc.1`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4` 与 `0.3.0-rc.5` 上验证过：
 2/3/4 格、最大化/还原、格内流式、`ask_user_question`、审批拒绝在 rc.1–rc.4 验过。rc.4 上（配了 provider
 的 web profile、`dsh-multiview 0.1.103`）：格内流式回复 `OK`（17 秒）；`ask_user_question` 卡片作答后模型
 复述「你选了午餐 A。」；`danger-full-access` 提权的审批卡点「拒绝」后模型报告审批被拒且未重试；顶栏
 tooltip 显示 `分屏 · 0.1.103`（无「尚未验证」）；web combo 宿主上还验了加载、自检、2/3/4 格、最大化/还原、
-拖分隔线与布局持久化。0.1.104 在 rc.4 隔离 web host 上（4 个已绑定会话）：每格都能渲染自己的对话——修复让每格 retain 时带上宿主的 `conversation` facet，从未在主视图打开过的会话也能水合（4 格 chat-flow 行数 16/22/5/5；换绑与清空再绑均通过）。顶栏 tooltip 在 `0.2.1.x`、`0.2.2.x` 线以及 `0.3.0-rc.1`–`0.3.0-rc.4` 保持静默；
+拖分隔线与布局持久化。0.1.104 在 rc.4 隔离 web host 上（4 个已绑定会话）：每格都能渲染自己的对话——修复让每格 retain 时带上宿主的 `conversation` facet，从未在主视图打开过的会话也能水合（4 格 chat-flow 行数 16/22/5/5；换绑与清空再绑均通过）。rc.5 上（`valentines` 测试台 `mv106r5`，隔离 web host + headless Edge，served bundle 200 且含 `0.1.106`）：`0.1.106` 下两格各绑定一个真实会话后都渲染出正文；拖分割线 50→55；点「上下排布」变为上下且比例保持；3 格 = 上 1 大 + 下 2 并排；4 格 = 转置的 2×2；再点 2 仍上下；最大化/还原正常；reload 后布局从存储水合（806 B）并恢复两格；760×1400 窄窗折叠与上下两格显示都正确；console 的 error/warning/exception 均为 0。rc.5 上的唯一不匹配是顶栏 tooltip 仍写「DSH 0.3.0-rc.5 尚未验证」（`mvHostVerified` 清单未含 rc.5）——**0.1.107 修复**。rc.5 的格内真实模型流式本轮未重跑：该机到模型端点 TCP 超时（与 rc.2 记录过的网络限制同源），rc.5 相对 rc.4 无破坏性 API 变更（仅 pwsh `description` 可省略、前台命令超时转后台的状态显示）。顶栏 tooltip 在 `0.2.1.x`、`0.2.2.x` 线以及 `0.3.0-rc.1`–`0.3.0-rc.5` 保持静默；
 其他宿主会追加「DSH x.y.z 尚未验证」，直到验证过并加入该清单。
 
 - Bug 与需求：[issues](https://github.com/Awenforever/dsh-multiview/issues)（模板会问最要紧的两件事：插件版本、宿主版本）。

@@ -214,9 +214,11 @@ function mvHostTitle(): string {
  *
  * 0.2.1 and 0.2.2 are taken as whole lines: patch releases there keep the API. The 0.3 line is
  * prerelease-only, so each verified rc is named; a later rc or a 0.3 patch still gets the note
- * until this list is extended together with the evidence.
+ * until this list is extended together with the evidence. `0.3.0-rc.5` was verified on the
+ * valentines testbench (`mv106r5`, 2026-12-24): boot, served bundle, 2/3/4 panes, orientation,
+ * maximize/restore, divider drag, reload hydration and the narrow-window fold all behave as on rc.4.
  */
 function mvHostVerified(version: string): boolean {
   if (/^0\.2\.[12](?![0-9])/.test(version)) return true
-  return /^0\.3\.0-rc\.[1-4](?![0-9A-Za-z.-])/.test(version)
+  return /^0\.3\.0-rc\.[1-5](?![0-9A-Za-z.-])/.test(version)
 }
