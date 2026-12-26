@@ -669,12 +669,19 @@ test('a tall fresh stage opens stacked and the narrow threshold follows the orie
   tree = harness.render(stage, props)
   assert.equal(byClass(tree, 'mv-pane').length, 1, 'side-by-side panes at 800px collapse to one')
 
-  /* Stacked again, but below the single-pane width floor: narrow as well. */
+  /* Stacked on a phone-sized stage: both panes stay on screen (the stacked width floor is 320px). */
   hook.orient('col')
-  resize({ width: 480, height: 900 })
+  resize({ width: 388, height: 789 })
   await settle()
   tree = harness.render(stage, props)
-  assert.equal(byClass(tree, 'mv-pane').length, 1, 'stacked panes still need 520px of width')
+  assert.equal(hook.state().layout.dir, 'col', 'still stacked')
+  assert.equal(byClass(tree, 'mv-pane').length, 2, 'a 388px phone stage shows both stacked panes')
+
+  /* Below the stacked width floor: narrow as well. */
+  resize({ width: 319, height: 900 })
+  await settle()
+  tree = harness.render(stage, props)
+  assert.equal(byClass(tree, 'mv-pane').length, 1, 'stacked panes still need 320px of width')
 
   /* Wide again: every pane is back. */
   resize({ width: 1400, height: 900 })

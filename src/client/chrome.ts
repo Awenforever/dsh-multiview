@@ -26,7 +26,7 @@ const MV_CSS = `
 .mv-split[data-dir="col"]{flex-direction:column}
 .mv-slot{display:flex;min-width:0;min-height:0;flex-basis:0}
 .mv-slot[data-dir="row"]{flex-direction:column}
-.mv-divider{position:relative;flex:0 0 1px;background:var(--dsw-alias-border-l3);z-index:2}
+.mv-divider{position:relative;flex:0 0 1px;background:var(--dsw-alias-border-l3);z-index:2;touch-action:none}
 .mv-divider[data-dir="row"]{cursor:col-resize}
 .mv-divider[data-dir="col"]{cursor:row-resize}
 .mv-divider::after{content:"";position:absolute;background:transparent}
@@ -131,6 +131,40 @@ body:not([data-ds-dark-theme]) .mv-dot[data-state="waiting"],body:not([data-ds-d
 .mv-chip{color:var(--dsw-alias-label-secondary)}
 .mv-chip[data-active="true"]{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover)}
 
+/* Phones. A phone web page is ~360-430 CSS px wide: the stacked split keeps both panes on
+   screen (the 320px floor in mvStageNarrow), and this block only makes the controls usable at
+   that width. It is layout-only: no behaviour depends on it. Below the fold threshold the
+   switcher strip gets its own row instead of being squeezed into the toolbar, and targets grow
+   to finger size. Desktop widths never match max-width:520px. */
+@media (max-width: 520px){
+  .mv-bar{height:auto;min-height:44px;flex-wrap:wrap;row-gap:4px;gap:6px;padding:6px 8px 6px 10px}
+  .mv-bar-title{font-size:14px}
+  /* The view name takes whatever width is left instead of pushing a control onto a new row;
+     when it is present the flexible spacer is not needed. */
+  .mv-bar-view{font-size:12px;max-width:none;flex:1 1 0;min-width:0}
+  .mv-bar:has(.mv-bar-view) .mv-bar-spacer{display:none}
+  .mv-chip{height:32px;min-width:32px;padding:0 8px;font-size:13px}
+  .mv-icon{width:32px;height:32px}
+  .mv-seg{gap:2px}
+  .mv-update{flex:none}
+  .mv-views{flex:none}
+  .mv-views-count{top:0;right:-3px;min-width:17px;height:17px;line-height:14px}
+  .mv-strip{flex:1 1 100%;order:10;height:32px;justify-content:flex-start}
+  .mv-strip:empty{display:none}
+  .mv-strip .mv-chip{flex:none;max-width:160px;overflow:hidden;text-overflow:ellipsis}
+  .mv-head{height:36px;gap:4px;padding:0 6px 0 10px}
+  .mv-head .mv-icon{width:30px;height:30px}
+  .mv-head-actions{gap:0}
+  /* The views popover is anchored at the views button; near the right side of a phone it would
+     run off-screen, so open it to the button's right edge with the viewport as the limit. */
+  .mv-views-pop{left:auto;right:0;min-width:min(240px, calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:46vh}
+}
+@media (pointer: coarse){
+  /* A finger needs more than the 9px hairline hit zone of a mouse. */
+  .mv-divider[data-dir="row"]::after{top:0;bottom:0;left:-12px;right:-12px}
+  .mv-divider[data-dir="col"]::after{left:0;right:0;top:-12px;bottom:-12px}
+  .mv-head-title{touch-action:none}
+}
 
 @media (prefers-reduced-motion: reduce){*{transition:none !important;animation:none !important}}
 `

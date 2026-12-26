@@ -90,22 +90,33 @@ export function mvLayoutAxis(node: any): 'row' | 'col' {
   return node !== null && node !== undefined && node.kind === 'split' && node.dir === 'col' ? 'col' : 'row'
 }
 
+/** Narrowest stage on which a stacked split is still shown (CSS pixels). */
+export const MV_STACK_MIN_WIDTH = 320
+/** Narrowest stage on which a side-by-side split is still shown (CSS pixels). */
+export const MV_ROW_MIN_WIDTH = 900
+/** Shortest stage that still shows any split (CSS pixels). */
+export const MV_SPLIT_MIN_HEIGHT = 520
+
 /**
  * Whether the stage is too tight to show the whole split, given its orientation.
  *
- * A `row` layout divides the width, so the width floor is the wide one (900px); a
- * `col` layout gives every pane the whole stage width and only spends height, so the
- * width floor drops to the single-pane minimum (520px, the same floor height has always
- * had). Without this, a portrait monitor whose stage is ~800px wide would collapse to one
- * pane before a top/bottom split could be shown at all.
+ * A `row` layout divides the width, so its floor is wide (900px). A `col` layout gives
+ * every pane the whole stage width and only spends height, so its width floor is the
+ * single-pane minimum instead: 320px, the narrowest phone the stacked split has to serve.
+ * A phone web page is ~360–430 CSS px wide — above the old 520px floor — so on a phone
+ * the stacked split used to collapse before it could ever be seen. At 320–519px the chat
+ * inside each pane is still the native mobile-width chat; below 320px one pane is the
+ * only honest layout. Height keeps the 520px floor in both orientations: a stage shorter
+ * than that cannot give two stacked panes a usable body (e.g. a phone with the keyboard
+ * open folds back to the focused pane).
  * @param width - stage width in CSS pixels.
  * @param height - stage height in CSS pixels.
  * @param axis - the layout's orientation.
  * @returns true when only the focused pane should be rendered.
  */
 export function mvStageNarrow(width: number, height: number, axis: 'row' | 'col'): boolean {
-  if (height < 520) return true
-  return axis === 'col' ? width < 520 : width < 900
+  if (height < MV_SPLIT_MIN_HEIGHT) return true
+  return axis === 'col' ? width < MV_STACK_MIN_WIDTH : width < MV_ROW_MIN_WIDTH
 }
 
 /** Panes in reading order (top-to-bottom inside a column, left-to-right inside a row). */

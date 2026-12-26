@@ -116,7 +116,7 @@ Long frames are not this plugin's work. A 3-minute run with two panes streaming 
 
 Over the same 3 minutes: 0 uncaught errors, JS heap 53MB → peak 85MB → 42MB (reclaimed, no unbounded growth), and both panes kept streaming to completion.
 
-Transcripts are virtualized per turn by DSH itself, so a pane costs roughly one active turn plus one editor instance. A stage that gets too tight degrades to a single pane plus a pane switcher (which shows each pane's status); the layout tree is preserved. Side-by-side layouts need at least 900px of width and 520px of height; stacked layouts do not split the width, so they only need 520px of width (the single-pane floor) and 520px of height — a 700×900 portrait stage still shows both stacked panes.
+Transcripts are virtualized per turn by DSH itself, so a pane costs roughly one active turn plus one editor instance. A stage that gets too tight degrades to a single pane plus a pane switcher (which shows each pane's status); the layout tree is preserved. Side-by-side layouts need at least 900px of width and 520px of height; stacked layouts do not split the width, so they only need 320px of width and 520px of height — a 700×900 portrait stage still shows both stacked panes, and so does a phone web page (360–430 CSS px wide). On a phone the stacked split is the supported layout: the toolbar grows to finger-size targets, and below 320px of width or 520px of height (for example with the keyboard open) the stage folds to the focused pane with the switcher on its own row. 3- and 4-pane shapes are best-effort on a phone: they still render their layout tree, but at ~388px each pane is only about half that wide, so prefer the stacked two-pane split there.
 
 ## Development
 
