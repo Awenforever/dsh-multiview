@@ -16,7 +16,7 @@ Install from npm with `dsh plugin add dsh-multiview`, or search for it under **P
 
 A "Split" icon appears in the left panel list; click it to turn the central column into the stage, click again to return to the native conversation.
 
-- Requires DSH `>=0.2.1-rc.5 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0` (`engines.dsh`). Each prerelease line is listed explicitly, because node-semver does not let a prerelease match a range that never names its version.
+- Requires DSH `>=0.2.1-rc.5 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0 || >=0.4.0-rc.1 <0.5.0-0` (`engines.dsh`). Each prerelease line is listed explicitly, because node-semver does not let a prerelease match a range that never names its version.
 - Uninstall: disable/remove on the Plugins page, restart. Two `localStorage` keys stay behind:
   `dsh.multiview.v1` (the saved layout and splits) and `dsh.multiview.update.v1` (the last
   update-check result, so the button does not re-check on every reload). The stage's "Reset"
@@ -157,10 +157,10 @@ discovery only, a public read of `registry.npmjs.org/dsh-multiview/latest` (no c
 referrer). Installs still go through the market. `scripts/check.mjs` enforces that list.
 
 `engines.dsh` accepts
-`>=0.2.1-rc.5 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0`:
+`>=0.2.1-rc.5 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0 || >=0.4.0-rc.1 <0.5.0-0`:
 each prerelease line is named explicitly, because semver only lets a prerelease match a comparator on
 its own `major.minor.patch` tuple. Builds are verified against `0.2.1-rc.5`, `0.2.2-rc.1`,
-`0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4` and `0.3.0-rc.5`: 2/3/4 panes,
+`0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5` and `0.4.0-rc.1`: 2/3/4 panes,
 maximize/restore, in-pane streaming, `ask_user_question` and approval rejection on rc.1–rc.4. On rc.4 with `dsh-multiview`
 0.1.103 (configured web profiles): in-pane streaming replied `OK` in 17 s; the `ask_user_question`
 card was answered and the model recapped 「你选了午餐 A。」; an approval card for a
@@ -180,8 +180,21 @@ tooltip's verified-host list, which still said 「DSH 0.3.0-rc.5 尚未验证」
 real-model streaming was not re-run on rc.5 because that host could not reach the model endpoint
 (TCP connect timeout, the same network limitation recorded for rc.2); rc.5 has no breaking API
 change over rc.4 (only optional pwsh `description` and the foreground-timeout status display).
+On **0.4.0-rc.1** with 0.1.109 (valentines testbench `mv109r4`: 0.1.109 installed while the host was
+still 0.3.0-rc.5, then the app upgraded to 0.4.0-rc.1; boot `0.4.0-rc.1`/`ffc697b`, served bundle 200
+with `0.1.109`, tooltip 「分屏 · 0.1.109」): two real model-replied Sessions were bound to two panes
+and each rendered its own transcript (151/148 chars, flow 5/5); picker search typed `OK` returned
+both; `Escape` kept the pane; divider drag moved 50→55; 「上下排布」 kept the ratio; 3 panes = one
+large + two below, 4 panes = the 2×2 grid, clicking 2 stayed stacked; maximize/restore; the layout
+survived a reload; sending from inside the second pane streamed and updated only that pane; on a
+388×837 phone viewport a fresh profile opened stacked with both panes, touch drag moved the divider
+0.5→0.61, side-by-side folded into one pane with the switcher on its own row, and 3/4 panes still
+rendered; console errors/warnings/exceptions were 0. No client-code migration was needed for 0.4:
+the Host half is a no-op and the client uses property services only (no dotted Cordis keys, no
+`ctx.on`, no tool registries, no Agent/Session fork calls) — what changed is the engine range
+(`|| >=0.4.0-rc.1 <0.5.0-0`) and the verified-host list.
 The toolbar
-tooltip stays silent on the `0.2.1.x` and `0.2.2.x` lines and on `0.3.0-rc.1`–`0.3.0-rc.5`; any
+tooltip stays silent on the `0.2.1.x` and `0.2.2.x` lines and on `0.3.0-rc.1`–`0.3.0-rc.5` and on `0.4.0-rc.1`; any
 other host appends 「DSH x.y.z 尚未验证」 until it is verified and added to that list.
 
 - Bugs and feature requests: [issues](https://github.com/Awenforever/dsh-multiview/issues) (templates ask for the two things that matter — plugin version and host version).

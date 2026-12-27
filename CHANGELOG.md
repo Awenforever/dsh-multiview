@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.1.109 — 2026-12-27
+
+### 适配：DSH 0.4.0-rc.1（0.4 首个 RC）——插件客户代码无需改动，放开门禁并登记已验证宿主
+
+DSH **0.4.0-rc.1**（2026-12-26 发布，GitHub `dsh-v0.4.0-rc.1`，npm `next`）是 0.4 系列首个 RC，release notes 列出若干迁移类变更：Cordis 服务键分隔符 `.`→`:`（历史写法仍兼容）、`ctx.on()`/`ctx.once()` 仅接受 EventOptions 对象、PTC 统一 `scoped-repl`、工具注册表与 Agent/Session fork 接口重构、上下文压缩策略调整、移除 workflow/Ralph 工具等。0.1.108 的 `engines.dsh` 止于 `<0.4.0-0`，被 semver 门拒绝（BLOCK）。
+
+逐项核对本插件的宿主接触面后确认**不需要客户代码迁移**：
+
+- 宿主半边 `src/host/index.ts` 的 `apply()` 是空操作（无服务、无端口、无文件系统）。
+- 客户端只用客户端根上下文的**属性**服务（`locale`、`shortcuts`、`slots`、`sessions`、`workspaces`、`layout`、`uiWorkspace`、`conversation`），不拼带 `.` 的 Cordis 服务键、不调用 `ctx.on()`/`ctx.once()`、不 emit 事件、不注册工具、不调用 Agent/Session fork。
+- 活的宿主 API 在 0.4.0-rc.1 上逐个实测（见下）：`slots.inject/register`、`locale.bind/register`、`shortcuts.register`（web 无默认键）、`sessions.retain(id, {facets:{conversation:true}})`、`sessions.list/scope/search`、`conversation.content` factory（`variant:'embedded'` + 本地 `views` 槽）、`SessionProvider`、`layout.panelInfo/selectPanel`、`uiWorkspace.openSession`、`workspaces.list`、`conversation.input.for(ref).focus()`。
+
+**改动**：
+
+- `package.json` `engines.dsh` 追加一段 `|| >=0.4.0-rc.1 <0.5.0-0`（旧六段不变；`>=0.4.0-rc.1` 按 node-semver 预发布规则点名 0.4.0 元组，覆盖 rc.1、rc.N 与 0.4.0 正式版；仍拒绝 `0.4.0-alpha.*` 与 `>=0.5.0`）。`scripts/check.mjs` 的语义断言同步：接受 `0.4.0-rc.1`/`0.4.0`，拒绝 `0.4.0-alpha.1`/`0.5.0`，并要求列出 `<0.5.0-0`；`docs/DESIGN.md`、`docs/RELEASE_ACCEPTANCE.md`、README 系列同步引用新范围。
+- `src/client/chrome.ts` `mvHostVerified`：把 **`0.4.0-rc.1`** 加入已验证宿主（`0.4.0-rc.1` 精确匹配；`0.4.0-rc.2`、`0.4.0`、`0.5.0` 等仍显示「尚未验证」直到另行验证）。`test/boot.test.mjs` tooltip 回归：已验证列表加 `0.4.0-rc.1`，未验证示例改为 `0.4.0-alpha.1`/`0.4.0-rc.2`/`0.4.0`/`0.5.0`。
+- `src/client/i18n.ts` `MV_PLUGIN_VERSION` 与 `package.json` → `0.1.109`，重建 `client.js`；`docs/VERIFY-BY-HAND.md` 版本引用与 §1.18；README/README.zh 支持段补 0.4.0-rc.1 验证。**没有**修改任何布局/渲染逻辑（0.1.108 的手机上下双屏修复原样带入）。
+
+**验证（真宿主 DSH 0.4.0-rc.1 · valentines 持久测试台 `mv109r4`，按用户 2026-12-17 流程「安装插件 → 升级 DSH → 插件自检 → 全量测试」）**：
+
+- **升级**：valentines 安装包 `deepseek-harness-0.4.0-rc.1-win-x64.exe`（313,304,568 B，sha512 `eswAw7EoxHDXS002MVh/NzZAjfIYPGiaDCxJ3ElzQepsGsalbQHPbVnB/dsrl9Q9tGTtXZGaHKFR2yR52FpKVQ==` 与官方 feed nightly.yml/stable.yml 逐字一致、Authenticode Valid），`/S` 静默升级后 exe FileVersion/runtime CLI `dsh.cmd --version`/卸载注册表 = **0.4.0-rc.1**（app.asar 248,395,180 B）；`bench.ps1 upgrade` 刷新模板 manifest 为 0.4.0-rc.1。
+- **先装插件后升宿主**：0.1.109 的 tgz 在 valentines 仍为 0.3.0-rc.5 时 `bench.ps1 new mv109r4 -Plugins file:…0.1.109-dev1.tgz` 安装成功（installed 0.1.109）；随后升级 DSH 到 0.4.0-rc.1 再 `bench.ps1 start mv109r4 -Edge`（host 38724 / port 43500 / headless Edge CDP 9350，1416×808）；host err log 仅 `[llm-deepseek-account] model listing … loaded 2 model(s)`（无加载错误、无 pending bundle）。
+- **boot / 装载**：`__DSH_BOOT__.release = {version:"0.4.0-rc.1", commit:"ffc697b"}`、`boot.rev = 89dd88cb6d15`（100 entries）、`dsh-multiview` entry rev `9091ca4717db`、页面内只读 fetch served `client.js` → **200** / 137,957 字符含 `MV_PLUGIN_VERSION = '0.1.109'`/新 engines 注释/`0.4.0-rc.1`；`__mvDebug.version = "0.1.109"`（32 个调试口齐全）；侧栏「分屏」入口在（aria-label `分屏`，rect [11,190,258,32]）。tooltip `.mv-bar-title[title]` = **`分屏 · 0.1.109`**（无「尚未验证」）。
+- **真实会话**：桌面宽度下真点「新建会话」发两条消息（「回复：OK」→ 模型答「好的，请问有什么可以帮你？」；「只回复 OK 两个字符，不要任何解释。」→ 答 `OK`），均为真实模型回复，两条会话「确认回复 OK」「只回复 OK 的指令」。
+- **分屏本体（与 rc.5 逐项同结果）**：真点侧栏「分屏」→ `mvRoots=1`、2 格（p1 绑当前会话「只回复 OK 的指令」`phase=active` 151 字 / flow 5 / nodeSlots 7；p2 picker）；真点 p2 picker「确认回复 OK」→ p2 `phase=active` 148 字 / flow 5 / nodeSlots 8；两格各自渲染自己的对话（含 0.4 新统计行与「已完成，用时 1秒」）。**picker 搜索**：真点 p2「换一个对话」→ 在 `.mv-picker-search` 输入 `OK` → 2 个会话均列出，`Escape` 取消后 p2 仍绑原会话、两格正文保留。**拖拽**：真拖竖向分割线 848→905 → `aria-valuenow 50→55`、ratio `0.550176`、p1 宽 624 / p2 宽 511。**方向**：真点「上下排布」→ `dir=col`、ratio 保持 0.550176、`seeded=true`，p1 [280,37,1136,424] 上 / p2 [280,462,1136,346] 下、横向 val 55。**格数**：`3` → col ratio 0.55 p1 大 [280,37,1136,424] + p2 [280,462,568,347] + p3 picker [849,462,568,347]；`4` → col 2×2 各 568×385（p1/p2 active，p3/p4 picker，3 条分割线 val 50）；`2` → 仍 col 上下各 1136×385。**最大化/还原**：4 格时点 p1 最大化 → 1 格 [280,37,1136,771]、无分割线；还原 → 回 4 格 col。**持久化**：`localStorage['dsh.multiview.v1']` 802 B（version 3, dir col）→ `Page.reload` 后水合 preset 2/col/seeded true/views 1；再真点侧栏「分屏」→ 两格恢复 active（151/148 字、flow 5/5）。
+- **格内交互（0.4 对话层）**：在 p2 的格内 composer 真实输入「在第二格回复 OK」并点格内发送 → p2 正文从 148 字/flow 5 增长到 2274 字 / flow 9 / nodeSlots 23，「深度求索中，用时 46秒」「2 轮 7 步」流式更新，p1 保持 151 字不变（说明嵌套的 `conversation.content` factory 与格内流式在 0.4.0-rc.1 正常；本轮提示词让模型进入长思考，45s 脚本窗口内未收尾——属模型行为，非插件；reload 后该会话 `running:false`）。`__mvDebug.focusComposer(已绑定会话id)` 返回 true 且 `document.activeElement` 为可编辑 composer（`conversation.input.for(ref).focus()` 仍可用）。
+- **手机视口（0.4.0-rc.1 上回归 0.1.108 的修复；388×837 CSS px @ DPR 3.25 + mobile/touch + Android UA + 浅色）**：清 `dsh.multiview.v1` 后 reload（boot rev `041b5e464b07`、entry rev `9091ca4717db`、release `0.4.0-rc.1/ffc697b`）→ 真点「打开侧边栏」→「分屏」→ **`dir=col, seeded=false, preset=2, panes=2`**：p1 [0,105,388,366] active（「只回复 OK 的指令」133 字 / flow 5 / nodes 7）、p2 picker [0,472,388,366]；顶栏单行高 57（32×32 触点，最右 380<388）。p2 picker 真点「确认回复 OK」→ 两格 active（p1 133 字、p2 257 字 / flow 10 / nodes 27）。CDP `Input.dispatchTouchEvent` 从分割线拖 80px → ratio 0.5→0.6107、val 61、p1 [0,105,388,446]/p2 [0,552,388,285]。真点「左右排布」→ `dir=row` 折 1 格（388×706 active）+ 2 个切换器 chip 在独立第二行 [10,92,118,32]/[132,92,99,32]（bar 83，不重叠）；点「上下排布」→ 回 col 2 格（388×366 each active）。点 `3` → p1 [0,105,388,402] + p2 [0,508,194,329] + p3 picker [195,508,194,329]，分割线 val 55/50；点 `4` → 2×2 各 194×366（p1/p2 active，p3/p4 picker）；点回 `2` → col 两格（p1 picker、p2 active）。全程 `(max-width:520px)`、`(pointer:coarse)` 命中。
+- **console**：每次驱动连接 `Runtime.enable` 回放 + 实时：**console errors/warnings 0、exception 0**（含 reload 后）；Log 域仅 1 条 404 `…/dsh-market/api/v1/capabilities`（验证实例未装 dshmarket，与 dsh-multiview 无关）。
+- **单测/自检**：`npm test` **121/121 通过**（含更新后的 tooltip 列表与 engines 语义断言）；`scripts/check.mjs` exit 0（`client.js 138962 bytes, manifest, patch and copy verified`）。`engines` 新范围经 check 内 semver 断言：`0.4.0-rc.1`/`0.4.0` 接受，`0.4.0-alpha.1`/`0.5.0` 拒绝，`0.3.0-rc.5` 等旧版本仍接受。
+
+**未覆盖**：`ask_user_question` 与审批拒绝在 0.4.0-rc.1 上未重跑（对话层在 rc.1–rc.4 验过，本次验证了嵌入渲染/流式/composer）；`Mod+Alt+L` 等桌面快捷键与 0.4 的无变化关系未在真桌面壳上重按（web 测试台不注册桌面默认键；单测覆盖注册）。`engines.dsh` 未放宽到 `0.4.0-alpha.*`（非官方 feed 轨道，不跟踪）。
+
+## 0.1.108 — 2026-12-26
+
 ## 0.1.108 — 2026-12-26
 
 ### 修复：手机网页端（AI-HUB 网页模式）看不到上下双屏

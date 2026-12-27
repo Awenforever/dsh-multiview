@@ -11,7 +11,7 @@ const NS = 'multiview';
 const MV_PANEL_ID = 'multiview';
 const MV_PANE_SLOT = 'multiview.pane';
 const MV_STORAGE_KEY = 'dsh.multiview.v1';
-const MV_PLUGIN_VERSION = '0.1.108';
+const MV_PLUGIN_VERSION = '0.1.109';
 const MV_ZH = {
     panel: '分屏',
     panelAttention: '{count} 格需要你处理',
@@ -1936,7 +1936,8 @@ function mvHostTitle() {
 }
 function mvHostVerified(version) {
     if (/^0\.2\.[12](?![0-9])/.test(version)) return true;
-    return /^0\.3\.0-rc\.[1-5](?![0-9A-Za-z.-])/.test(version);
+    if (/^0\.3\.0-rc\.[1-5](?![0-9A-Za-z.-])/.test(version)) return true;
+    return /^0\.4\.0-rc\.1(?![0-9A-Za-z.-])/.test(version);
 }
 
 function mvPhase(session, conversation, summaryBlank) {
