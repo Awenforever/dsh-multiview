@@ -147,6 +147,17 @@ factory（`variant:'embedded'`）+ `sessions.retain` + `shortcuts` + `locale`。
 
 预 1.0：接口稳定到可以日常使用，但小版本里仍可能出现小范围破坏性变更，每一处都记在 [CHANGELOG.md](CHANGELOG.md)。发布由 CI 从 tag 触发并带 npm provenance，所以 npm 上的包就是本仓库构建出的那一个。
 
+### 支持矩阵
+
+| 宿主产品 | 宿主运行时 | dsh-multiview | 实测场景 |
+|---|---|---|---|
+| DeepSeek Harness Desktop / 隔离 web host | DSH `0.2.1-rc.5`、`0.2.2-rc.1`、`0.3.0-rc.1`–`0.3.0-rc.5` | `0.1.109` 兼容；功能验证到 `0.1.108`（rc.5 tooltip 修复在 `0.1.107`） | `valentines` 测试台 web host（headless Edge + CDP）：2/3/4 格、最大化/还原、拖分隔线、方向切换、reload 水合；rc.1–rc.4 上验过真实模型格内流式、`ask_user_question`、审批拒绝；rc.5 验过布局全套及 `0.1.108` 的 388×837 手机宽度上下两格 |
+| DeepSeek Harness Desktop / 隔离 web host | **DSH `0.4.0-rc.1`**（commit `ffc697b`） | **`0.1.109`** | `valentines` `mv109r4`（插件先装在仍是 `0.3.0-rc.5` 的宿主，再升级 app）：桌面 1416×808 全套（两条真实模型回复会话、picker 搜索、格内发送/流式、reload 持久化）；手机视口 388×837 上下两格、触摸拖 0.5→0.61、左右折叠切换器独立第二行；console error/warning/exception 全 0 |
+| **TokenWorks 0.3.4**（词元工坊桌面端，Electron 44.11.5） | **DSH `0.3.0-rc.5`**（commit `42235f1`） | **`0.1.109`** | **`ustc-wjh` 真实应用，2026-12-28 四步复测**：`0.1.109` 在 TokenWorks 仍为 0.3.3（DSH `0.3.0-rc.3`）时装入，随后 app 原地升到 0.3.4；boot `0.3.0-rc.5`/`42235f1`、served bundle 200 含 `0.1.109`、tooltip `分屏 · 0.1.109`；两格各自渲染真实会话、格内真实模型回复 `OK` 用时 5 秒、拖分隔线 50→58、上下/左右、3/4 格、最大化/还原、reload 恢复、手机视口回归；console error/warning 0、exception 0 |
+| TokenWorks 0.3.3（词元工坊桌面端） | DSH `0.3.0-rc.3` | `0.1.103` | `ustc-wjh` 真实应用，2026-12-24：tooltip `分屏 · 0.1.103`、2/3/4 格、最大化/还原、拖 50→65、格内真实模型流式回复 `OK`（11 秒、24.8K tok） |
+
+AI-HUB（Android）的「网页对话」是内置的 DSH 网页模式，并非自带另一套 DSH；0.1.108 的手机宽度上下布局修复在 `0.3.0-rc.5` 与 `0.4.0-rc.1` web 宿主上以 388×837 CSS px（DPR 3.25、触摸仿真）验证。
+
 客户端只会发两类网络请求：插件市场的同源 API，以及**仅用于版本发现**的 `registry.npmjs.org/dsh-multiview/latest`
 公共读取（不带凭据、不带 referrer）。安装仍然走市场。`scripts/check.mjs` 会守住这份清单。
 
@@ -159,7 +170,7 @@ factory（`variant:'embedded'`）+ `sessions.retain` + `shortcuts` + `locale`。
 复述「你选了午餐 A。」；`danger-full-access` 提权的审批卡点「拒绝」后模型报告审批被拒且未重试；顶栏
 tooltip 显示 `分屏 · 0.1.103`（无「尚未验证」）；web combo 宿主上还验了加载、自检、2/3/4 格、最大化/还原、
 拖分隔线与布局持久化。0.1.104 在 rc.4 隔离 web host 上（4 个已绑定会话）：每格都能渲染自己的对话——修复让每格 retain 时带上宿主的 `conversation` facet，从未在主视图打开过的会话也能水合（4 格 chat-flow 行数 16/22/5/5；换绑与清空再绑均通过）。rc.5 上（`valentines` 测试台 `mv106r5`，隔离 web host + headless Edge，served bundle 200 且含 `0.1.106`）：`0.1.106` 下两格各绑定一个真实会话后都渲染出正文；拖分割线 50→55；点「上下排布」变为上下且比例保持；3 格 = 上 1 大 + 下 2 并排；4 格 = 转置的 2×2；再点 2 仍上下；最大化/还原正常；reload 后布局从存储水合（806 B）并恢复两格；760×1400 窄窗折叠与上下两格显示都正确；console 的 error/warning/exception 均为 0。rc.5 上的唯一不匹配是顶栏 tooltip 仍写「DSH 0.3.0-rc.5 尚未验证」（`mvHostVerified` 清单未含 rc.5）——**0.1.107 修复**。rc.5 的格内真实模型流式本轮未重跑：该机到模型端点 TCP 超时（与 rc.2 记录过的网络限制同源），rc.5 相对 rc.4 无破坏性 API 变更（仅 pwsh `description` 可省略、前台命令超时转后台的状态显示）。顶栏 tooltip 在 `0.2.1.x`、`0.2.2.x` 线以及 `0.3.0-rc.1`–`0.3.0-rc.5` 保持静默；
-**0.4.0-rc.1**（`valentines` 测试台 `mv109r4`：0.1.109 在宿主仍为 0.3.0-rc.5 时装入，再把 app 升到 0.4.0-rc.1；boot `0.4.0-rc.1`/`ffc697b`、served bundle 200 含 `0.1.109`、tooltip 「分屏 · 0.1.109」）：两格各绑真实模型回复的会话并各自渲染（151/148 字、flow 5/5）；picker 搜索输入 `OK` 列出两条，`Escape` 保持原绑定；拖分隔线 50→55；「上下排布」比例保持；3 格=上大+下二、4 格=2×2、点回 2 仍上下；最大化/还原；reload 布局恢复；在第二格内发送消息，流式更新只发生在该格；388×837 手机视口新 profile 首开上下两格、触摸拖分隔线 0.5→0.61、左右排列折单格且切换器独立第二行、3/4 格仍渲染；console error/warning/exception 全 0。**0.4 无需客户代码迁移**：Host 半边是空操作，客户端只用属性服务（不拼带 `.` 的 Cordis 键、不调用 `ctx.on`、不注册工具、不调用 Agent/Session fork）——改的只是 engines（追加 `|| >=0.4.0-rc.1 <0.5.0-0`）与已验证宿主清单。顶栏 tooltip 在 `0.2.1.x`、`0.2.2.x` 线、`0.3.0-rc.1`–`0.3.0-rc.5` 以及 `0.4.0-rc.1` 上保持静默；其他宿主会追加「DSH x.y.z 尚未验证」，直到验证过并加入该清单。
+**0.4.0-rc.1**（`valentines` 测试台 `mv109r4`：0.1.109 在宿主仍为 0.3.0-rc.5 时装入，再把 app 升到 0.4.0-rc.1；boot `0.4.0-rc.1`/`ffc697b`、served bundle 200 含 `0.1.109`、tooltip 「分屏 · 0.1.109」）：两格各绑真实模型回复的会话并各自渲染（151/148 字、flow 5/5）；picker 搜索输入 `OK` 列出两条，`Escape` 保持原绑定；拖分隔线 50→55；「上下排布」比例保持；3 格=上大+下二、4 格=2×2、点回 2 仍上下；最大化/还原；reload 布局恢复；在第二格内发送消息，流式更新只发生在该格；388×837 手机视口新 profile 首开上下两格、触摸拖分隔线 0.5→0.61、左右排列折单格且切换器独立第二行、3/4 格仍渲染；console error/warning/exception 全 0。**0.4 无需客户代码迁移**：Host 半边是空操作，客户端只用属性服务（不拼带 `.` 的 Cordis 键、不调用 `ctx.on`、不注册工具、不调用 Agent/Session fork）——改的只是 engines（追加 `|| >=0.4.0-rc.1 <0.5.0-0`）与已验证宿主清单。**TokenWorks 0.3.4**（词元工坊桌面端，Electron 44.11.5，内嵌 DSH `0.3.0-rc.5` / `42235f1`）真机复测（`ustc-wjh`，2026-12-28，`0.1.109`）：插件先在 TokenWorks 0.3.3（DSH `0.3.0-rc.3`）上装好，随后 app 原地升级到 0.3.4；boot `0.3.0-rc.5`/`42235f1`、served bundle 200 含 `0.1.109`、tooltip `分屏 · 0.1.109`。两格各绑真实会话并各自渲染；在第一格自己的输入框发送消息，收到真实模型回复 `OK`（用时 5 秒、23.9K tok）；拖分隔线从 50→58；「上下排布」保持比例；左右排布下 3 格=左一大+右上下二、4 格=2×2、点回 2 恢复两格；最大化/还原；reload 后布局恢复；388×837 手机视口仿真下「上下排布」两格都显示（各 388×370），「左右排布」折成单格且切换器独立占顶栏第二行。console error/warning 0、exception 0（仅一条未装插件市场的 capabilities 端点 404，与分屏无关）。测试会话与保存的分屏状态测后已恢复。顶栏 tooltip 在 `0.2.1.x`、`0.2.2.x` 线、`0.3.0-rc.1`–`0.3.0-rc.5` 以及 `0.4.0-rc.1` 上保持静默；其他宿主会追加「DSH x.y.z 尚未验证」，直到验证过并加入该清单。
 
 - Bug 与需求：[issues](https://github.com/Awenforever/dsh-multiview/issues)（模板会问最要紧的两件事：插件版本、宿主版本）。
 - 多格渲染成本：已在上游立项 [discussion #12559](https://github.com/deepseek-ai/deepseek-harness/discussions/12559)。

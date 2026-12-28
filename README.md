@@ -152,6 +152,19 @@ Pre-1.0: the surface is stable enough to use daily, but small breaking changes c
 bump, and every one of them is listed in [CHANGELOG.md](CHANGELOG.md). Versions are published from a
 tag by CI with npm provenance, so what npm serves is exactly what this repository built.
 
+### Support matrix
+
+| Host product | Host runtime | dsh-multiview | Verified on |
+|---|---|---|---|
+| DeepSeek Harness Desktop / isolated web host | DSH `0.2.1-rc.5`, `0.2.2-rc.1`, `0.3.0-rc.1`–`0.3.0-rc.5` | `0.1.109` compatible; features verified up to `0.1.108` (rc.5 tooltip fix in `0.1.107`) | `valentines` testbench web host (headless Edge via CDP): 2/3/4 panes, maximize/restore, divider drag, orientation, reload hydration; real-model in-pane streaming, `ask_user_question` and approval rejection on rc.1–rc.4; rc.5 layout suite and the 388×837 phone-width stacked layout with `0.1.108` |
+| DeepSeek Harness Desktop / isolated web host | **DSH `0.4.0-rc.1`** (commit `ffc697b`) | **`0.1.109`** | `valentines` `mv109r4` (plugin installed while host was still `0.3.0-rc.5`, then the app upgraded): desktop 1416×808 full suite incl. two real model-replied sessions, picker search, in-pane send/streaming, reload persistence; phone viewport 388×837 stacked 2 panes, touch drag 0.5→0.61, side-by-side fold with the switcher on its own row; console 0 errors/warnings/exceptions |
+| **TokenWorks 0.3.4**（词元工坊 desktop, Electron 44.11.5） | **DSH `0.3.0-rc.5`** (commit `42235f1`) | **`0.1.109`** | **real app on `ustc-wjh`, four-step retest 2026-12-28**: `0.1.109` installed while TokenWorks was still 0.3.3 (DSH `0.3.0-rc.3`), then the app upgraded in place to 0.3.4; boot `0.3.0-rc.5`/`42235f1`, served bundle 200 with `0.1.109`, tooltip `分屏 · 0.1.109`; two panes with real sessions, in-pane real-model reply `OK` in 5 s, divider drag 50→58, stacked/side-by-side, 3 and 4 panes, maximize/restore, reload restore, phone-viewport regression; console errors/warnings 0, exceptions 0 |
+| TokenWorks 0.3.3（词元工坊 desktop） | DSH `0.3.0-rc.3` | `0.1.103` | real app on `ustc-wjh`, 2026-12-24: tooltip `分屏 · 0.1.103`, 2/3/4 panes, maximize/restore, divider drag 50→65, in-pane real-model streaming reply `OK` (11 s, 24.8K tok) |
+
+AI-HUB on Android runs the DSH web UI in its 「网页对话」 web mode rather than shipping its own DSH;
+the stacked-layout fix for phone-width viewports (0.1.108) is verified at 388×837 CSS px, DPR 3.25,
+with touch emulation on both the `0.3.0-rc.5` and `0.4.0-rc.1` web hosts.
+
 The only network requests the client makes are the plugin market's same-origin API and, for version
 discovery only, a public read of `registry.npmjs.org/dsh-multiview/latest` (no credentials, no
 referrer). Installs still go through the market. `scripts/check.mjs` enforces that list.
@@ -193,6 +206,18 @@ rendered; console errors/warnings/exceptions were 0. No client-code migration wa
 the Host half is a no-op and the client uses property services only (no dotted Cordis keys, no
 `ctx.on`, no tool registries, no Agent/Session fork calls) — what changed is the engine range
 (`|| >=0.4.0-rc.1 <0.5.0-0`) and the verified-host list.
+On **TokenWorks 0.3.4** (词元工坊 desktop, Electron 44.11.5, embedded DSH `0.3.0-rc.5` / `42235f1`)
+with 0.1.109 on the real app (`ustc-wjh`, 2026-12-28): the plugin had been installed on TokenWorks
+0.3.3 (DSH `0.3.0-rc.3`) and the app was then upgraded in place to 0.3.4; boot `0.3.0-rc.5`/`42235f1`,
+served bundle 200 with `0.1.109`, tooltip `分屏 · 0.1.109`. Two panes bound to real sessions rendered
+their own transcripts; a message sent from the first pane's own composer received a real model reply
+`OK` inside that pane (5 s, 23.9K tok); divider drag moved 50→58; 「上下排布」 kept the ratio; in
+side-by-side 3 panes were one large left pane plus two stacked on the right, 4 panes were the 2×2
+grid and clicking 2 returned to two; maximize/restore; the layout survived a reload; under a
+388×837 phone-viewport emulation stacked orientation showed both panes (388×370 each) and
+side-by-side folded to one pane with the switcher on its own row. Console errors/warnings and
+exceptions were 0 (only a 404 for the absent plugin-market capabilities endpoint). The test session
+and saved split state were restored afterwards.
 The toolbar
 tooltip stays silent on the `0.2.1.x` and `0.2.2.x` lines and on `0.3.0-rc.1`–`0.3.0-rc.5` and on `0.4.0-rc.1`; any
 other host appends 「DSH x.y.z 尚未验证」 until it is verified and added to that list.
